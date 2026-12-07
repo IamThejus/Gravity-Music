@@ -4,9 +4,9 @@
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows%20%7C%20Linux-blue)](#download)
 [![Built with Flutter](https://img.shields.io/badge/built%20with-Flutter-02569B?logo=flutter)](https://flutter.dev)
 
-A free and open-source music player with dynamic album-driven visuals, a floating glassmorphism UI, personalized on-device discovery, and playlists — built with Flutter and streaming from YouTube. Runs on Android (primary target) and Linux/Windows desktop.
+A free and open-source music player with a calm, focused dark design, personalized on-device discovery, community picks, and playlists — built with Flutter and streaming from YouTube. Runs on Android (primary target) and Linux/Windows desktop.
 
-**No ads. No trackers. No accounts. No paywalls.** Every feature is available to everyone, forever — there is no paid tier and nothing is held back. Personalization (mixes, recommendations, taste profile) is computed entirely **on your device**; your listening history never leaves it. Cloud sync is optional and opt-in; if you turn it on, your synced playlists and liked songs also feed anonymous, combined community picks, which you can switch off in Settings → Privacy. The only thing the app ever reports is an anonymous, aggregate usage heartbeat — a random ID, platform, and app version, nothing more — fully documented in [Privacy & Anonymous Usage Stats](#privacy--anonymous-usage-stats).
+**No ads. No trackers. No accounts. No paywalls.** Every feature is available to everyone, forever — there is no paid tier and nothing is held back. Personalization (mixes, recommendations, taste profile) is computed entirely **on your device**; your listening history never leaves it. Cloud sync is optional and opt-in; if you turn it on, your synced playlists and liked songs also feed anonymous, combined community picks, which you can switch off in Settings → Privacy. Beyond that, the app sends only an anonymous usage heartbeat (a random ID, platform, and app version) and, if you choose to write one, feedback. All of it is documented in [Privacy & Anonymous Usage Stats](#privacy--anonymous-usage-stats).
 
 > **Note:** Gravity Music is a non-commercial, open-source client for educational and personal use. It hosts no audio and is not affiliated with YouTube, Google, Spotify, or Apple. See the [Disclaimer](#disclaimer) before using it.
 
@@ -79,24 +79,26 @@ Grab the latest build for your platform from the [**Releases**](https://github.c
 
 ## Features
 
-- **Cinematic Dark UI** — obsidian glassmorphism design with floating navigation, a floating mini-player, and blurred translucent surfaces
-- **Dynamic theming** — accent and background colors are extracted from the current track's artwork
+- **Calm dark design** — near-black screens, solid cards and a single coral accent, with a floating mini-player and navigation dock
+- **Now Playing glow** — the player's background picks up a soft glow from the current track's artwork
 - **Home** — recently played, **Your Top Songs** and **Rediscover** (forgotten favourites, rotated daily), personalized "Mixes" generated on-device from your listening history (Artist Mixes, Discovery, Repeat Rewind, Throwbacks, Favorites), **Popular on Gravity**, and your playlists
 - **Community picks** — "Popular on Gravity" on Home, "More like this" in the queue, and a few community suggestions mixed into up next, all drawn from songs Gravity listeners keep in their playlists (see [Community recommendations](#community-recommendations))
 - **Search** — find songs, artists, and genres on YouTube Music, plus **album results**: open an album for its full tracklist, artwork and metadata, then play or shuffle it like any playlist
 - **Library** — liked songs, custom playlists, and offline downloads
 - **Offline playlists** — download an entire playlist for offline listening in the background, with progress and completion badges on the playlist tile
 - **Playlist import** — import playlists from **YouTube / YouTube Music, Spotify, or Apple Music** links, running in the background while you keep listening. YouTube links import *exactly* (real video IDs, nothing guessed); Spotify and Apple tracks are matched by search
-- **Now Playing** — full-screen player with synced lyrics, queue management, shuffle/loop, sleep timer, and streaming quality toggle
-- **Background playback** — lock-screen and notification controls with high-resolution artwork, loudness normalization, and session restore across app restarts
+- **Now Playing** — full-screen player with synced lyrics (current line highlighted), an Up next sheet that also shows what you've already played, shuffle/loop, sleep timer, and streaming quality toggle
+- **Background playback** — lock-screen and notification controls with high-resolution artwork, loudness normalization, an adjustable buffer size on Android (load up to 2 minutes ahead on patchy connections), and session restore across app restarts
+- **Podcast Mode** — follow shows, save and download episodes, resume where you left off, and set playback speed; switch it on in Settings → Podcasts
 - **Android Auto** — browse and play your playlists from the car
 - **Desktop experience** — sidebar layout, a persistent now-playing bar with a volume slider, and full keyboard shortcuts (see below)
 - **Offline-friendly caching** — resolved stream URLs, song downloads, home/playlist/album data are cached locally
 - **Cloud sync (optional)** — sign in with Google to back up and sync your liked songs and playlists across devices via Supabase; the app remains fully offline and account-free unless you opt in. Signed-in libraries also count towards the anonymous community picks, unless you switch that off ([details](#community-recommendations))
+- **Feedback** — send an idea or bug report from Settings → Send feedback, no account needed ([what it sends](#feedback))
 
 ## Privacy & Anonymous Usage Stats
 
-Gravity Music collects **no personal data**. There are no analytics SDKs, no trackers, and no account requirement. Personalization runs entirely on your device, and your listening history is never uploaded.
+Gravity Music collects **no personal data** unless you choose to send it (a name in the feedback form). There are no analytics SDKs, no trackers, and no account requirement. Personalization runs entirely on your device, and your listening history is never uploaded.
 
 To power the two public counters on the website (🎧 *listening now* / 📱 *installations*), the app sends a tiny anonymous **heartbeat** to a self-hosted [Cloudflare Worker](https://workers.cloudflare.com/) — **only while music is actually playing**, once per minute. Nothing is sent on app open, browsing, searching, or while paused.
 
@@ -126,6 +128,20 @@ How your library is protected:
 - **The raw data stays locked away.** The summaries live in a private database schema that the app cannot read directly, and your own synced rows remain readable only by you (row-level security).
 
 The full definition is public and auditable: the "Community recommendations" section of [`supabase/schema.sql`](supabase/schema.sql) and [`lib/services/cloud/community_service.dart`](lib/services/cloud/community_service.dart).
+
+### Feedback
+
+**Settings → Send feedback** works without an account. Nothing is sent until you press send, and each submission contains exactly:
+
+| Field | Why |
+|---|---|
+| `name` | the name you type, shown alongside your message. Any name works; it isn't linked to an account and there's no way to reply to it |
+| `category` | idea, bug or other |
+| `message` | what you wrote |
+| `installation_id` | the same random ID as the heartbeat, so several reports from one install can be read together |
+| `app_version`, `platform` | so a bug can be matched to a build |
+
+It never includes your listening history, what's playing, song or video IDs, logs or your account. Submissions go to a table the app can only add to: the public key can't read anyone's feedback back, and each install is limited to 5 submissions an hour. Only the maintainer reads them. Code: [`lib/services/cloud/feedback_service.dart`](lib/services/cloud/feedback_service.dart).
 
 ## Keyboard Shortcuts (desktop)
 

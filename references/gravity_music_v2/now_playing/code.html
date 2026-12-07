@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Now Playing — Gravity Music</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0F',
+        'surface-raised': '#15151B',
+        'surface-selected': '#1E1E26',
+        'on-surface': '#F5F5F7',
+        'on-surface-secondary': '#9A9AA5',
+        'on-surface-tertiary': '#82828D',
+        'icon-inactive': '#5C5C66',
+        'primary': '#FF6B5E',
+        'on-primary': '#0B0B0F',
+        'coral-container': '#410002',
+        'mint': '#5BE3B0',
+        'on-mint': '#0B0B0F',
+        'mint-container': '#003827',
+        'white-action': '#FFFFFF',
+        'on-white-action': '#0B0B0F',
+        'tint-violet': '#7C5CFF',
+        'tint-violet-bg': '#231B42',
+        'tint-amber': '#F59E0B',
+        'tint-amber-bg': '#3A280A',
+        'tint-teal': '#14B8A6',
+        'tint-teal-bg': '#0B2F2B',
+        'tint-crimson': '#EF4444',
+        'tint-crimson-bg': '#3B1414',
+        'tint-peach': '#FB923C',
+        'tint-peach-bg': '#3B2110',
+        'tint-rose': '#F43F5E',
+        'tint-rose-bg': '#3B121B',
+        'tint-sage': '#4ADE80',
+        'tint-sage-bg': '#133320',
+        'tint-saffron': '#EAB308',
+        'tint-saffron-bg': '#362B0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'thumb': '14px',
+        'card': '20px',
+        'hero': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'row-gap': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'lyrics': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'screen-title': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'player-title': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'lyrics-line': ['24px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'section-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'song-title': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'tile-title': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-caps': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-obsidian text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-obsidian overflow-hidden flex flex-col justify-between px-page-margin pt-lg pb-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Soft dusty-pink mood glow from album art (~20% opacity fading to obsidian by the title) -->
+    <div aria-hidden="true" class="pointer-events-none absolute top-[56px] left-1/2 -translate-x-1/2 w-[340px] h-[340px] rounded-full opacity-20 blur-[70px] overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt class="w-full h-full object-cover scale-125">
+    </div>
+
+    <!-- Top Bar -->
+    <header class="relative z-10 flex items-center justify-between gap-sm">
+      <a href="../home/Home.html" aria-label="Minimize player" class="w-[44px] h-[44px] rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] text-on-surface flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6"></path>
+        </svg>
+      </a>
+      <span data-design-text-token="label-caps" class="font-label text-label-caps uppercase text-on-surface-tertiary text-center truncate">PLAYING FROM MALCOLM TODD MIX</span>
+      <button type="button" aria-label="More options" class="w-[44px] h-[44px] rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] text-on-surface flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.25" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="1.25" fill="currentColor"></circle>
+          <circle cx="19" cy="12" r="1.25" fill="currentColor"></circle>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Album Art (16px below top bar, full width minus 20px margins) -->
+    <div class="relative z-10 mt-md">
+      <div class="w-full aspect-square rounded-hero overflow-hidden shadow-[0_28px_64px_rgba(0,0,0,0.65)]">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Earrings by Malcolm Todd" class="w-full h-full object-cover">
+      </div>
+    </div>
+
+    <!-- Title & Heart (20px below art) -->
+    <div class="relative z-10 mt-page-margin flex items-center justify-between gap-md">
+      <div class="min-w-0">
+        <h1 data-design-text-token="player-title" class="font-title text-player-title text-on-surface truncate">Earrings</h1>
+        <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface-secondary mt-xs truncate">Malcolm Todd</p>
+      </div>
+      <button type="button" aria-label="Like song" class="w-[44px] h-[44px] rounded-full text-on-surface flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s-7-4.35-9.33-8.36C1.06 9.88 2.45 6 6.2 5.32A5.3 5.3 0 0 1 12 7.8a5.3 5.3 0 0 1 5.8-2.48C21.55 6 22.94 9.88 21.33 12.64 19 16.65 12 21 12 21z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Progress Bar (20px below title) -->
+    <div class="relative z-10 mt-page-margin">
+      <div class="relative w-full h-[4px] rounded-full bg-surface-selected flex items-center">
+        <div class="h-full w-[32%] rounded-full bg-primary"></div>
+        <div class="w-[12px] h-[12px] rounded-full bg-white-action -ml-[6px] shadow-[0_2px_8px_rgba(0,0,0,0.5)]"></div>
+      </div>
+      <div class="flex items-center justify-between mt-sm">
+        <span data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-tertiary tabular-nums">0:49</span>
+        <span data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-tertiary tabular-nums">-1:42</span>
+      </div>
+    </div>
+
+    <!-- Playback Controls (24px below progress bar) -->
+    <div class="relative z-10 mt-lg flex items-center justify-between px-xs">
+      <!-- Shuffle (active coral + dot) -->
+      <button type="button" aria-label="Shuffle on" aria-pressed="true" class="relative w-[44px] h-[44px] flex flex-col items-center justify-center text-primary">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 3h5v5"></path>
+          <path d="M4 20L21 3"></path>
+          <path d="M21 16v5h-5"></path>
+          <path d="M15 15l6 6"></path>
+          <path d="M4 4l5 5"></path>
+        </svg>
+        <span class="w-[4px] h-[4px] rounded-full bg-primary mt-xs"></span>
+      </button>
+
+      <!-- Previous -->
+      <button type="button" aria-label="Previous track" class="w-[48px] h-[48px] flex items-center justify-center text-on-surface">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="4" y="5" width="2.5" height="14" rx="1"></rect>
+          <path d="M19 5.5v13a1 1 0 0 1-1.56.83l-9.5-6.5a1 1 0 0 1 0-1.66l9.5-6.5A1 1 0 0 1 19 5.5z"></path>
+        </svg>
+      </button>
+
+      <!-- Play / Pause (72px white circle, dark icon) -->
+      <button type="button" aria-label="Pause" class="w-[72px] h-[72px] rounded-full bg-white-action text-on-white-action flex items-center justify-center shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6.5" y="5" width="4" height="14" rx="1.5"></rect>
+          <rect x="13.5" y="5" width="4" height="14" rx="1.5"></rect>
+        </svg>
+      </button>
+
+      <!-- Next -->
+      <button type="button" aria-label="Next track" class="w-[48px] h-[48px] flex items-center justify-center text-on-surface">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M5 5.5v13a1 1 0 0 0 1.56.83l9.5-6.5a1 1 0 0 0 0-1.66l-9.5-6.5A1 1 0 0 0 5 5.5z"></path>
+          <rect x="17.5" y="5" width="2.5" height="14" rx="1"></rect>
+        </svg>
+      </button>
+
+      <!-- Repeat -->
+      <button type="button" aria-label="Repeat off" aria-pressed="false" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-tertiary">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 2l4 4-4 4"></path>
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14"></path>
+          <path d="M7 22l-4-4 4-4"></path>
+          <path d="M21 13v1a4 4 0 0 1-4 4H3"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Quiet Bottom Pills (24px below controls) -->
+    <div class="relative z-10 mt-lg flex items-center justify-center gap-row-gap">
+      <a href="../lyrics/Lyrics.html" class="h-[36px] px-md rounded-full bg-surface-raised text-on-surface-secondary inline-flex items-center gap-xs">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Lyrics</span>
+      </a>
+      <a href="../up-next-sheet/UpNextSheet.html" class="h-[36px] px-md rounded-full bg-surface-raised text-on-surface-secondary inline-flex items-center gap-xs">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Up next</span>
+      </a>
+      <button type="button" class="h-[36px] px-md rounded-full bg-surface-raised text-on-surface-secondary inline-flex items-center gap-xs">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Audio</span>
+      </button>
+    </div>
+
+  </div>
+
+
+</body></html>

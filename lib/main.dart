@@ -212,7 +212,18 @@ class YTPlayerApp extends StatelessWidget {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.canvas,
       brightness: Brightness.dark,
-    ).copyWith(surface: AppColors.canvas);
+    ).copyWith(
+      surface: AppColors.canvas,
+      // Stock Material widgets (dialogs, TextButtons, text fields, progress
+      // indicators, snackbar actions) read these. Seeding from the canvas
+      // alone left them a default lavender that's off the v2 palette.
+      primary: AppColors.accent,
+      onPrimary: AppColors.onAccent,
+      secondary: AppColors.accent,
+      onSecondary: AppColors.onAccent,
+      surfaceContainerHigh: AppColors.card,
+      surfaceContainerHighest: AppColors.surfaceSelected,
+    );
 
     return GetMaterialApp(
       title: 'Gravity Music',

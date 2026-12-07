@@ -43,7 +43,6 @@ class PlayerController extends GetxController {
   /// Normalized streaming-quality preference (1.0 = highest … 0.0 = data
   /// saver). Mapped onto each track's available formats at playback time.
   final qualityPref        = 1.0.obs;
-  final cacheSongs         = false.obs;
   final isCurrentSongLiked = false.obs;
   final searchHistory      = <LibraryTrack>[].obs;
   final volume             = 100.0.obs;
@@ -116,7 +115,6 @@ class PlayerController extends GetxController {
     });
 
     qualityPref.value = readQualityPref();
-    cacheSongs.value = Hive.box('AppPrefs').get('cacheSongs') ?? false;
 
     // Restore the saved slider position and push it to the engine, so
     // playback starts at the user's level instead of always 100%. Desktop
@@ -225,11 +223,6 @@ class PlayerController extends GetxController {
     qualityPref.value = pref;
     writeQualityPref(pref);
     audioHandler.customAction('reloadCurrentQuality');
-  }
-
-  void toggleCacheSongs() {
-    cacheSongs.value = !cacheSongs.value;
-    Hive.box('AppPrefs').put('cacheSongs', cacheSongs.value);
   }
 
   void clearQueue() => audioHandler.customAction('clearQueue');

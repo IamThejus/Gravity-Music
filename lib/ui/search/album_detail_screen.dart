@@ -56,12 +56,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   Widget build(BuildContext context) {
     final album = widget.album;
     // Header falls back to the search-hit metadata until the detail resolves.
-    final title = _detail?.title.isNotEmpty == true ? _detail!.title : album.title;
+    final title =
+        _detail?.title.isNotEmpty == true ? _detail!.title : album.title;
     final artist =
         _detail?.artist.isNotEmpty == true ? _detail!.artist : album.artist;
     final year = _detail?.year.isNotEmpty == true ? _detail!.year : album.year;
-    final cover =
-        _detail?.thumbnail.isNotEmpty == true ? _detail!.thumbnail : album.thumbnail;
+    final cover = _detail?.thumbnail.isNotEmpty == true
+        ? _detail!.thumbnail
+        : album.thumbnail;
     final tracks = _detail?.tracks ?? const [];
 
     final metaParts = <String>[
@@ -78,9 +80,12 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
             SliverAppBar(
               backgroundColor: AppColors.canvas,
               pinned: true,
-              expandedHeight: 320,
-              leading: const AppBackButton(),
-              flexibleSpace: FlexibleSpaceBar(
+              expandedHeight:
+                  300 + 80 * MediaQuery.textScalerOf(context).scale(1),
+              leadingWidth: kAppBarLeadingWidth,
+              leading: const AppBarBackButton(),
+              flexibleSpace: DetailHeaderSpace(
+                title: prettyTitle(title),
                 background: Padding(
                   padding: const EdgeInsets.fromLTRB(
                       AppSpacing.screenMargin, 80, AppSpacing.screenMargin, 12),
@@ -89,18 +94,21 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       ArtImage(
-                          url: sizedThumb(cover, ThumbnailSize.card),
-                          size: 150,
-                          radius: AppRadius.lg),
-                      const SizedBox(height: 12),
-                      Text(prettyTitle(title),
-                          style: AppText.heading(size: 24),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
+                          url: sizedThumb(cover, ThumbnailSize.art),
+                          size: 180,
+                          radius: AppRadius.xl),
+                      const SizedBox(height: 20),
+                      Flexible(
+                        child: Text(prettyTitle(title),
+                            style: AppText.heading(size: 28),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                      const SizedBox(height: 6),
                       if (metaParts.isNotEmpty)
-                        Text(metaParts.join(' • '),
-                            style: AppText.subtitle(size: 13),
+                        Text(metaParts.join(' · '),
+                            style: AppText.subtitle(),
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),

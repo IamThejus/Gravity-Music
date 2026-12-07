@@ -151,6 +151,19 @@ class CacheService {
   static void savePersonalMixes(Map<String, dynamic> json) =>
       _write(_personalMixesKey, json);
 
+  // ── Generic JSON entries (callers own the key + TTL) ─────────────────────────
+
+  /// Fresh entry for [key] (younger than [ttlMinutes]), or null.
+  static Map<String, dynamic>? getJson(String key, int ttlMinutes) =>
+      _read(key, ttlMinutes);
+
+  /// Entry for [key] regardless of age (offline / stale fallback), or null.
+  static Map<String, dynamic>? getAnyJson(String key) => _readAny(key);
+
+  /// Saves [json] under [key], timestamped now.
+  static void putJson(String key, Map<String, dynamic> json) =>
+      _write(key, json);
+
   // ── Utility ─────────────────────────────────────────────────────────────────
 
   /// Clears all cache entries.

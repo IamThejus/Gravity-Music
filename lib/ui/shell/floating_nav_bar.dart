@@ -1,17 +1,14 @@
 // ui/shell/floating_nav_bar.dart
 //
-// Apple-Music-style floating glass tab bar (DESIGN.md → Navigation). A pill
-// container suspended above the content with a 30px blur and 12% border.
-//
-// Motion: a SINGLE accent pill glides between slots (AnimatedAlign + spring) —
-// it is not four independent fading pills. The active icon scales up and its
-// label fades + expands in. Everything reads its timing from AppMotion.
+// The floating glass tab bar (v2 design, references/gravity_music_v2): a 64px
+// glass pill inset 12px from the screen edges, four line icons, NO text
+// labels. The active tab is a white icon with a small coral dot underneath;
+// inactive icons are #5C5C66. The dot glides between slots (AnimatedAlign +
+// spring) rather than four dots fading independently.
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../app_theme.dart';
-import '../theme/dynamic_color_controller.dart';
 import '../theme/glass.dart';
 import '../theme/motion.dart';
 
@@ -22,11 +19,14 @@ class NavDestination {
 }
 
 const List<NavDestination> kNavDestinations = [
-  NavDestination(Icons.home_rounded, 'Home'),
+  NavDestination(Icons.home_outlined, 'Home'),
   NavDestination(Icons.search_rounded, 'Search'),
-  NavDestination(Icons.library_music_rounded, 'Library'),
+  NavDestination(Icons.library_music_outlined, 'Library'),
   NavDestination(Icons.queue_music_rounded, 'Queue'),
 ];
+
+/// Side and bottom inset shared by the floating nav and mini player.
+const double kDockInset = 12;
 
 class FloatingNavBar extends StatelessWidget {
   final int currentIndex;
@@ -40,110 +40,86 @@ class FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Get.find<DynamicColorController>();
     final n = kNavDestinations.length;
-    // Alignment.x for the gliding pill: maps slot index → [-1, 1].
-    final pillAlign = n == 1 ? 0.0 : (2 * currentIndex / (n - 1)) - 1.0;
+    // Alignment.x for the gliding dot: maps slot index → [-1, 1].
+    final dotAlign = n == 1 ? 0.0 : (2 * currentIndex / (n - 1)) - 1.0;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.stackLg),
+      padding: const EdgeInsets.symmetric(horizontal: kDockInset),
       child: GlassContainer(
         radius: AppRadius.pill,
-        blur: 24,
+        blur: 30,
         shadow: kGlassShadow,
-        fill: AppColors.glassFill,
-        padding: const EdgeInsets.all(8),
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final slotWidth = c.maxWidth / n;
-            return SizedBox(
-              height: 48,
-              child: Stack(
+        child: SizedBox(
+          height: 64,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final slotWidth = c.maxWidth / n;
+              return Stack(
                 children: [
-                  // ── The single gliding indicator pill ────────────────────
-                  Obx(() => AnimatedAlign(
-                        duration: AppMotion.standard,
-                        curve: AppMotion.spring,
-                        alignment: Alignment(pillAlign, 0),
-                        child: Container(
-                          width: slotWidth - 6,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: colors.accent.value.withOpacity(0.22),
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                            border: Border.all(color: AppColors.glassBorder),
+                  // ── The single gliding coral dot ─────────────────────────
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 10,
+                    child: AnimatedAlign(
+                      duration: AppMotion.standard,
+                      curve: AppMotion.spring,
+                      alignment: Alignment(dotAlign, 0),
+                      child: SizedBox(
+                        width: slotWidth,
+                        child: Center(
+                          child: Container(
+                            width: 5,
+                            height: 5,
+                            decoration: const BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
-                      )),
-                  // ── Tap targets (transparent — pill sits behind them) ────
+                      ),
+                    ),
+                  ),
                   Row(
                     children: List.generate(n, (i) {
+                      final selected = i == currentIndex;
                       return Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            AppHaptics.selection();
-                            onTap(i);
-                          },
-                          child: _NavItem(
-                            dest: kNavDestinations[i],
-                            selected: i == currentIndex,
+                        child: Semantics(
+                          button: true,
+                          selected: selected,
+                          label: kNavDestinations[i].label,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              AppHaptics.selection();
+                              onTap(i);
+                            },
+                            child: Center(
+                              child: AnimatedScale(
+                                scale: selected ? 1.08 : 1.0,
+                                duration: AppMotion.standard,
+                                curve: AppMotion.spring,
+                                child: Icon(
+                                  kNavDestinations[i].icon,
+                                  size: 26,
+                                  color: selected
+                                      ? AppColors.textPrimary
+                                      : AppColors.iconInactive,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       );
                     }),
                   ),
                 ],
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
-    );
-  }
-}
-
-/// A single nav slot: the icon scales up when active and its label fades +
-/// expands in. No layout jumps — AnimatedSize handles the height change.
-class _NavItem extends StatelessWidget {
-  final NavDestination dest;
-  final bool selected;
-  const _NavItem({required this.dest, required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        AnimatedScale(
-          scale: selected ? 1.06 : 0.92,
-          duration: AppMotion.standard,
-          curve: AppMotion.spring,
-          child: Icon(
-            dest.icon,
-            size: 22,
-            color: selected ? Colors.white : AppColors.textTertiary,
-          ),
-        ),
-        AnimatedSize(
-          duration: AppMotion.fast,
-          curve: AppMotion.standardCurve,
-          child: AnimatedOpacity(
-            opacity: selected ? 1 : 0,
-            duration: AppMotion.fast,
-            curve: AppMotion.standardCurve,
-            child: selected
-                // Dedicated nav label: 10.5/w600 (was 9/w700) — more legible
-                // and less cramped, with balanced spacing under the icon so the
-                // icon+label read as one centred unit.
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(dest.label, style: AppText.navLabel()),
-                  )
-                : const SizedBox(width: 0, height: 0),
-          ),
-        ),
-      ],
     );
   }
 }

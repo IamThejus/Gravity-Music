@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mix Detail — Gravity Music</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0F',
+        'surface-raised': '#15151B',
+        'surface-selected': '#1E1E26',
+        'on-surface': '#F5F5F7',
+        'on-surface-secondary': '#9A9AA5',
+        'on-surface-tertiary': '#82828D',
+        'icon-inactive': '#5C5C66',
+        'primary': '#FF6B5E',
+        'on-primary': '#0B0B0F',
+        'coral-container': '#410002',
+        'mint': '#5BE3B0',
+        'on-mint': '#0B0B0F',
+        'mint-container': '#003827',
+        'white-action': '#FFFFFF',
+        'on-white-action': '#0B0B0F',
+        'tint-violet': '#7C5CFF',
+        'tint-violet-bg': '#231B42',
+        'tint-amber': '#F59E0B',
+        'tint-amber-bg': '#3A280A',
+        'tint-teal': '#14B8A6',
+        'tint-teal-bg': '#0B2F2B',
+        'tint-crimson': '#EF4444',
+        'tint-crimson-bg': '#3B1414',
+        'tint-peach': '#FB923C',
+        'tint-peach-bg': '#3B2110',
+        'tint-rose': '#F43F5E',
+        'tint-rose-bg': '#3B121B',
+        'tint-sage': '#4ADE80',
+        'tint-sage-bg': '#133320',
+        'tint-saffron': '#EAB308',
+        'tint-saffron-bg': '#362B0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'thumb': '14px',
+        'card': '20px',
+        'hero': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'row-gap': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'lyrics': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'screen-title': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'player-title': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'lyrics-line': ['24px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'section-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'song-title': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'tile-title': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-caps': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-obsidian text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-obsidian overflow-hidden pb-[172px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Floating Glass Top Controls (Unscrolled: no bar, no title) -->
+    <header class="fixed top-[12px] left-1/2 -translate-x-1/2 w-[350px] z-30 flex items-center justify-between pointer-events-none">
+      <a href="../home/Home.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Go back" class="pointer-events-auto w-[44px] h-[44px] rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] text-on-surface flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </a>
+      <button type="button" aria-label="More options" class="pointer-events-auto w-[44px] h-[44px] rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] text-on-surface flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.25" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="1.25" fill="currentColor"></circle>
+          <circle cx="19" cy="12" r="1.25" fill="currentColor"></circle>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Mix Hero (Centred 200px cover + soft blurred glow behind it) -->
+    <main class="px-page-margin pt-[72px] flex flex-col gap-section">
+      <section class="relative flex flex-col items-center text-center">
+        <div aria-hidden="true" class="pointer-events-none absolute top-[-12px] left-1/2 -translate-x-1/2 w-[260px] h-[260px] rounded-full opacity-15 blur-[70px] overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt class="w-full h-full object-cover scale-125">
+        </div>
+
+        <div class="relative z-10 w-[200px] h-[200px] rounded-card overflow-hidden shadow-[0_24px_56px_rgba(0,0,0,0.6)] mb-lg">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Malcolm Todd Mix" class="w-full h-full object-cover">
+        </div>
+
+        <h1 data-design-text-token="player-title" class="relative z-10 font-title text-player-title text-on-surface">Malcolm Todd Mix</h1>
+        <p data-design-text-token="body-md" class="relative z-10 font-body text-body-md text-on-surface-secondary mt-xs">Made for you · 49 songs · 2 hr 31 min</p>
+
+        <!-- Two equal 52px pills -->
+        <div class="relative z-10 grid grid-cols-2 gap-row-gap w-full mt-lg">
+          <a href="../now-playing/NowPlaying.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="h-[52px] rounded-full bg-primary text-on-primary flex items-center justify-center gap-sm">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"></path>
+            </svg>
+            <span data-design-text-token="song-title" class="font-body text-song-title">Play</span>
+          </a>
+          <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="h-[52px] rounded-full bg-surface-selected text-on-surface flex items-center justify-center gap-sm">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 3h5v5"></path>
+              <path d="M4 20L21 3"></path>
+              <path d="M21 16v5h-5"></path>
+              <path d="M15 15l6 6"></path>
+              <path d="M4 4l5 5"></path>
+            </svg>
+            <span data-design-text-token="song-title" class="font-body text-song-title">Shuffle</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Track List -->
+      <section aria-label="Tracks">
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="flex flex-col gap-md">
+          <li class="flex items-center gap-row-gap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Sweet Boy" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Sweet Boy</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Malcolm Todd</p>
+            </div>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-tertiary tabular-nums">3:00</span>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfpMDV7MEGyec2zHAar_c9pIdENXyOXUktEpz3nm5x1dSKaxxpB8gmvo5NBEP0RJacR__ovTN3cxds9UA_f_DEH651jr-TpSUq9dcnrEh8I9WXBMgXzNPcoUIEaNfOJ57MEhVqZ36Zba-EvyGEjH5Lz0GocKuKq4h6xjJh8qn-f8tvxUX6807OQVcl2-Wk6S06O5kdlH6n04_LIDO0AvLjjlPVDPPjx01F-M8Fzajjrem4Qj6O" alt="Babydoll" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Babydoll</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Dominic Fike</p>
+            </div>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-tertiary tabular-nums">1:38</span>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDrkiJ3oMz_jRTvSJojPIDjX23UeHVJ-pHqzqVZ9csrZpgoKCe62r2_qKUX0JcU6GgQb0NNAw7D-gGAAOVfIvpdj5JIe-ObvzCTCaG3jTTonlX7b6-lQX_1toDpJWPczTq4XCmd2WptHp8rH4qIl72vqCq4aGtJsdwMcBo5T360d2_ZmjudEYTPvgTH74b7ltqEl0ezoyDkx28pLVzIkis1ayn0IcD4tJRM5VKYd9PEIkN5MwQ" alt="Self Aware" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Self Aware</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Temper City</p>
+            </div>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-tertiary tabular-nums">3:01</span>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCE3aQE6OJjx6AU8X3uiT-D2eyTciGR9KEBmYzM9LCJ6mtdhCX7lmIYIF1QYHObIc_bh4DVh1ToPNtESIoEX5rjacDrvLeH9nMp6JYswgQ4HHuWI1XAGR1Lyef03aA20alL5lDNPXZkkNIIDCOcRV_t3aw_Twt2JELhg7SIGxg5VNLpixI6PZfKt0dPWCPD1Y7AZ4703jVvdfhgdyzeC5k35NSwDrFyWYS5-8rUU0BD3eDslcs-MTB7" alt="See You Again" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">See You Again</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Tyler, The Creator</p>
+            </div>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-tertiary tabular-nums">3:01</span>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDJ0B9ex84MEGu9HXUJlbNlRF4Qm4Y0xauxp4pSGdJU2K4cj1U2Bx5aOOYDKycWaXPPjW2f3yovHqYad4n1fPxjYi55kpZeJuT8Dn0hnBtkmA1NAtAP3nD7w2EkySitdMvXt-fmizTQ0x7pfesjKLgktcir_uGBO2DqSCykt4PE-N0M1iVLLH9lo0fBRzrUY-acCQN6kOCf6BFLLfIug1-WpvpT9rh8CXQFXguop4nQh1Zfw0DKe5XlzPkPbWQ" alt="Loser" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Loser</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Tame Impala</p>
+            </div>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-tertiary tabular-nums">3:44</span>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Floating Mini Player -->
+    <div class="fixed bottom-[84px] left-1/2 -translate-x-1/2 w-[366px] h-[64px] z-30 rounded-card bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden">
+      <div class="h-full px-sm flex items-center justify-between gap-row-gap">
+        <a href="../now-playing/NowPlaying.html" class="flex items-center gap-row-gap min-w-0 flex-1">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Earrings" class="w-[48px] h-[48px] rounded-thumb object-cover shrink-0">
+          <div class="min-w-0">
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Earrings</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Malcolm Todd</p>
+          </div>
+        </a>
+        <div class="flex items-center gap-xs shrink-0 pr-xs">
+          <button type="button" aria-label="Pause" class="w-[40px] h-[40px] rounded-full text-on-surface flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1.5"></rect>
+              <rect x="14" y="5" width="4" height="14" rx="1.5"></rect>
+            </svg>
+          </button>
+          <button type="button" aria-label="Next track" class="w-[40px] h-[40px] rounded-full text-on-surface flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 5l9 7-9 7V5z"></path>
+              <path d="M19 5v14"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-white/10">
+        <div class="h-full w-[38%] bg-primary"></div>
+      </div>
+    </div>
+
+    <!-- Floating Bottom Navigation Pill -->
+    <nav aria-label="Primary navigation" class="fixed bottom-[12px] left-1/2 -translate-x-1/2 w-[366px] h-[64px] z-30 rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] shadow-[0_20px_50px_rgba(0,0,0,0.6)] flex items-center justify-around px-md">
+      <a href="../home/Home.html" aria-label="Home" class="relative w-[48px] h-[48px] flex flex-col items-center justify-center text-on-surface">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"></path>
+        </svg>
+        <span class="w-[4px] h-[4px] rounded-full bg-primary mt-xs"></span>
+      </a>
+      <a href="../search/Search.html" aria-label="Search" class="w-[48px] h-[48px] flex flex-col items-center justify-center text-icon-inactive">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+      </a>
+      <a href="../library/Library.html" aria-label="Library" class="w-[48px] h-[48px] flex flex-col items-center justify-center text-icon-inactive">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+          <path d="M10.5 14.5V9.5l4-1v4.5"></path>
+          <circle cx="9" cy="14.5" r="1.5"></circle>
+          <circle cx="13" cy="13" r="1.5"></circle>
+        </svg>
+      </a>
+      <a href="../up-next-sheet/UpNextSheet.html" aria-label="Queue" class="w-[48px] h-[48px] flex flex-col items-center justify-center text-icon-inactive">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h12M4 12h12M4 17h8"></path>
+          <path d="M17 15l4 2.5-4 2.5V15z"></path>
+        </svg>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

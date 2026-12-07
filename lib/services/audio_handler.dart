@@ -12,7 +12,6 @@
 // Predictive recommendation refill lives in AutoplayOrchestrator
 // (wired from PlayerController).
 
-import 'dart:io';
 import 'dart:async';
 import 'dart:isolate';
 
@@ -21,7 +20,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../models/hm_streaming_data.dart';
 import '../services/background_task.dart';
@@ -78,12 +76,6 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   /// queue-loop flag (which lives on QueueManager). Persisted in Hive.
   bool loopModeEnabled = false;
 
-  /// Temp-dir path used by LockCachingAudioSource. Computed asynchronously
-  /// in [_initCacheDir]; empty until then. The engine reads it lazily via
-  /// the `getCacheDir` callback and falls back to a plain URI source when
-  /// it's still empty.
-  String _cacheDir = '';
-
   // ── Queue state ───────────────────────────────────────────────────────
   // Owned by QueueManager. Backward-compat getters for any historical
   // call site that reads these as instance fields on MyAudioHandler.
@@ -121,14 +113,12 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   /// keep using these field names; they delegate to the engine now.
   PlaybackPhase get phase => _engine.phase;
   bool get isSongLoading => _engine.isSongLoading;
-  bool get isPlayingUsingLockCachingSource =>
-      _engine.isPlayingUsingLockCachingSource;
 
   MyAudioHandler() {
     _engine = PlaybackEngine(
-      getCacheDir: () => _cacheDir,
-      shouldCacheSongs: () => Get.find<PlayerController>().cacheSongs.isTrue,
       onTrackEnded: _triggerNext,
+      // Hive boxes are opened in main.dart before AudioService.init().
+      bufferSize: BufferSize.fromPref(Hive.box('AppPrefs').get('bufferSize')),
     );
     _engine.init();
 
@@ -141,17 +131,6 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     _queueMgr.queueLoopEnabled = prefs.get('queueLoopMode') ?? false;
     // Safe here: _engine.init() (above) has already constructed the player.
     _engine.setNormalizationEnabled(prefs.get('loudnessNormalization') ?? false);
-
-    // Fire-and-forget. Until this resolves, the engine's createSource()
-    // sees an empty cacheDir and falls back to plain URI sources. By the
-    // time the first URL fetch completes the temp dir is ready.
-    _initCacheDir();
-  }
-
-  Future<void> _initCacheDir() async {
-    _cacheDir = (await getTemporaryDirectory()).path;
-    final dir = Directory('$_cacheDir/cachedSongs/');
-    if (!dir.existsSync()) dir.createSync(recursive: true);
   }
 
   // ── Playback event broadcasting ────────────────────────────────────────────
@@ -1007,15 +986,6 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
 
         await _engine.player.pause();
         await _engine.clearForReload();
-
-        // The disk cache (LockCachingAudioSource) is keyed by videoId only, so
-        // it holds bytes at the OLD quality. Drop it so the new tier is fetched
-        // and re-cached. Downloaded/offline files aren't cached this way.
-        try {
-          final cacheFile =
-              File('${_engine.getCacheDir()}/cachedSongs/${item.id}.mp3');
-          if (await cacheFile.exists()) await cacheFile.delete();
-        } catch (_) {}
 
         final streamInfo =
             await checkNGetUrl(item.id, generateNewUrl: true);

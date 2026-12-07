@@ -1,78 +1,113 @@
 // ui/app_theme.dart
 // Central design tokens — import this everywhere for consistency.
+//
+// Values follow the v2 design kit (references/gravity_music_v2/DESIGN.md and
+// the per-screen code.html files — the HTML is the source of truth where the
+// two disagree): an airy obsidian OLED base, ONE soft coral accent, and
+// suspended glass chrome. The per-track artwork colour
+// (DynamicColorController) is for background glows only; controls, progress
+// and the active nav item stay coral so the accent means the same thing on
+// every screen.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  static const bg         = Color(0xFF000000);
-  static const surface    = Color(0xFF111111);
-  static const elevated   = Color(0xFF1A1A1A);
-  static const border     = Color(0xFF242424);
-  static const borderSoft = Color(0xFF1C1C1C);
-  static const accent     = Color(0xFFFF3B30);
-  static const accentDim  = Color(0x33FF3B30);
+  // Legacy names kept so existing call sites keep compiling; they now resolve
+  // to the v2 palette.
+  static const bg         = canvas; // never pure #000 (v2: obsidian)
+  static const surface    = card;
+  static const elevated   = surfaceSelected;
+  static const border     = Color(0x0FFFFFFF);
+  static const borderSoft = Color(0x0AFFFFFF);
   static const white      = Colors.white;
-  static const textPrimary   = Colors.white;
-  static const textSecondary = Color(0xFF888888);
-  static const textMuted     = Color(0xFF555555);
+  static const textPrimary   = Color(0xFFF5F5F7);
+  static const textSecondary = Color(0xFF9A9AA5);
+  static const textMuted     = iconInactive;
 
-  // ── Gravity "Cinematic Dark" tokens (see references/gravity_music/DESIGN.md) ──
-  /// Deep obsidian canvas with a hint of warmth — the Z0 base layer.
+  /// The single accent — soft coral. Main play button, progress bars, the
+  /// active nav dot, toggles that are on, the now-playing equaliser.
+  static const accent     = Color(0xFFFF6B5E);
+  static const accentDim  = Color(0x33FF6B5E);
+  /// Text/icons drawn ON the accent (dark, not white — v2 `on-primary`).
+  static const onAccent   = Color(0xFF0B0B0F);
+  /// Downloaded / offline states only.
+  static const mint       = Color(0xFF5BE3B0);
+  static const mintDim    = Color(0xFF003827);
+
+  /// Obsidian canvas — the Z0 base layer.
   static const canvas       = Color(0xFF0B0B0F);
-  /// Z1 content surfaces (cards / inset containers).
-  static const card         = Color(0xFF161619);
-  /// Glass fill at rest (8% white) and pressed (16%) — Z2 glass layer.
-  static const glassFill       = Color(0x14FFFFFF);
-  static const glassFillActive = Color(0x29FFFFFF);
-  /// 12% white inner border simulating the edge of a glass pane.
-  static const glassBorder  = Color(0x1FFFFFFF);
-  /// Secondary / tertiary text per the spec (60% / 40% white).
-  static const textSecondaryHi = Color(0x99FFFFFF);
-  static const textTertiary    = Color(0x66FFFFFF);
+  /// Raised surface: cards, rows, sheets.
+  static const card         = Color(0xFF15151B);
+  /// Selected / pressed surface, icon-button wells, secondary buttons.
+  static const surfaceSelected = Color(0xFF1E1E26);
+  /// Toggle track when off.
+  static const toggleOff    = Color(0xFF2A2A33);
+  /// Floating glass: #15151B at 70% (blurred) and its pressed state.
+  static const glassFill       = Color(0xB315151B);
+  static const glassFillActive = Color(0xD91E1E26);
+  /// 6% white hairline on glass edges.
+  static const glassBorder  = Color(0x0FFFFFFF);
+  /// Secondary / tertiary text.
+  static const textSecondaryHi = textSecondary;
+  static const textTertiary    = Color(0xFF82828D);
+  /// Inactive icons (nav, small tertiary controls).
+  static const iconInactive    = Color(0xFF5C5C66);
 }
 
-/// Suspended-containment spacing scale (DESIGN.md → spacing).
+/// Suspended-containment spacing scale (8pt grid, 20px page margin).
 class AppSpacing {
   static const double screenMargin = 20; // mandatory floating safe-area margin
   static const double gutter       = 16;
+  static const double rowGap       = 12;
   static const double stackSm      = 8;
   static const double stackMd      = 24;
+  static const double section      = 32;
   static const double stackLg      = 40;
   /// Height reserved at the bottom of scroll views for the floating
   /// mini-player + nav dock, so content never hides behind them.
-  static const double bottomDock   = 168;
+  static const double bottomDock   = 172;
 }
 
-/// Rounded shape scale (DESIGN.md → rounded). Sharp corners are avoided.
+/// Rounded shape scale. Sharp corners are avoided.
 class AppRadius {
-  static const double sm   = 8;
-  static const double md   = 12;
-  static const double lg   = 16;
-  static const double xl   = 24;
-  static const double pill = 999;
+  static const double sm    = 8;
+  static const double md    = 12;
+  static const double thumb = 14; // list thumbnails, compact tiles
+  static const double lg    = 16;
+  static const double card  = 20; // standard cards, genre tiles
+  static const double xl    = 24; // hero cards, Now Playing artwork
+  static const double sheet = 28; // modal sheet top corners
+  static const double pill  = 999;
 }
 
-/// Typography scale — one intentional ladder, benchmarked against Apple Music.
-/// Weights step down as text gets more incidental, so the UI reads light and
-/// hierarchical rather than uniformly bold:
-///   heading  w700  — screen + section titles (was w800)
-///   navTitle w700  — collapsed app-bar title
-///   title    w600  — card / sheet / playlist names (was w700)
-///   trackTitle w500 — track names in lists (the densest, lightest tier)
-///   subtitle w400  — artist / secondary (was w500)
-///   button   w600  — actions (was w700, ls 1.2)
-///   navLabel w600  — bottom-nav labels
-///   label    w700  — wide-tracked overlines (e.g. "PLAYLIST")
+/// Typography scale (Inter). Weights step down as text gets more incidental:
+///   heading  w700  — screen titles (32) and section titles
+///   navTitle w600  — collapsed app-bar title
+///   title    w600  — card / sheet / playlist names
+///   trackTitle w500 — song titles in lists (16)
+///   subtitle w400  — artist / secondary (14)
+///   button   w600  — actions
+///   navLabel w600  — bottom-nav labels (desktop sidebar)
+///   label    w600  — small-caps eyebrows, 1.5px tracking (e.g. "NEXT UP")
 class AppText {
-  // Wide-tracked overline (e.g. "PLAYLIST", "NOW PLAYING")
-  static TextStyle label({Color color = AppColors.textSecondary}) =>
+  // Small-caps eyebrow (e.g. "MADE FOR YOU", "NEXT UP")
+  static TextStyle label({Color color = AppColors.textTertiary}) =>
       GoogleFonts.inter(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
         color: color,
-        letterSpacing: 1.8,
+        letterSpacing: 1.5,
+      );
+
+  /// Section title — 20/28 semibold (e.g. "Jump back in").
+  static TextStyle section({double size = 20}) => GoogleFonts.inter(
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+        letterSpacing: -0.1,
+        height: 1.4,
       );
 
   // Screen + section headings
@@ -87,8 +122,8 @@ class AppText {
   // Collapsed navigation / app-bar title
   static TextStyle navTitle({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
         color: color,
         letterSpacing: -0.3,
       );
@@ -104,16 +139,16 @@ class AppText {
 
   // Track names in lists — lighter than card titles for elegant, scannable rows
   static TextStyle trackTitle(
-          {double size = 15.5, Color color = AppColors.textPrimary}) =>
+          {double size = 16, Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
         fontSize: size,
         fontWeight: FontWeight.w500,
         color: color,
-        letterSpacing: -0.1,
+        letterSpacing: 0,
       );
 
   // Secondary subtitle / artist — regular weight, lower emphasis
-  static TextStyle subtitle({double size = 13, Color color = AppColors.textSecondary}) =>
+  static TextStyle subtitle({double size = 14, Color color = AppColors.textSecondary}) =>
       GoogleFonts.inter(
         fontSize: size,
         fontWeight: FontWeight.w400,
@@ -121,10 +156,10 @@ class AppText {
       );
 
   // Caption / metadata
-  static TextStyle caption({Color color = AppColors.textMuted}) =>
+  static TextStyle caption({Color color = AppColors.textTertiary}) =>
       GoogleFonts.inter(
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
         color: color,
       );
 
@@ -196,7 +231,7 @@ class SheetHandle extends StatelessWidget {
       );
 }
 
-/// Primary red button
+/// Primary action: a coral pill with dark text.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -215,23 +250,27 @@ class PrimaryButton extends StatelessWidget {
           onTap();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 13),
+          height: 52,
           decoration: BoxDecoration(
             color: AppColors.accent,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (icon != null) ...[
-              Icon(icon, color: Colors.white, size: 18),
-              const SizedBox(width: 6),
+              Icon(icon, color: AppColors.onAccent, size: 20),
+              const SizedBox(width: 8),
             ],
-            Text(label, style: AppText.button()),
+            Text(label,
+                style: AppText.button(color: AppColors.onAccent)
+                    .copyWith(fontSize: 16)),
           ]),
         ),
       );
 }
 
-/// Secondary outlined/filled button
+/// Secondary action: a #1E1E26 pill with WHITE text — it must never read as
+/// disabled. [outlined] keeps the old transparent variant for call sites
+/// that sit on a busy background.
 class SecondaryButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -252,34 +291,190 @@ class SecondaryButton extends StatelessWidget {
           onTap();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 13),
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: outlined ? Colors.transparent : AppColors.elevated,
-            borderRadius: BorderRadius.circular(12),
-            border: outlined ? Border.all(color: AppColors.border) : null,
+            color: outlined ? Colors.transparent : AppColors.surfaceSelected,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: outlined ? Border.all(color: AppColors.glassBorder) : null,
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (icon != null) ...[
-              Icon(icon, color: AppColors.textSecondary, size: 18),
-              const SizedBox(width: 6),
+              Icon(icon, color: AppColors.textPrimary, size: 20),
+              const SizedBox(width: 8),
             ],
-            Text(label, style: AppText.button(color: AppColors.textSecondary)),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.button().copyWith(fontSize: 16)),
+            ),
           ]),
         ),
       );
 }
 
-/// Back button — consistent across all screens
+/// Back button — identical on every screen: a 44px round glass button with a
+/// left arrow.
 class AppBackButton extends StatelessWidget {
-  const AppBackButton({super.key});
+  final VoidCallback? onTap;
+  const AppBackButton({super.key, this.onTap});
 
   @override
-  Widget build(BuildContext context) => IconButton(
-        onPressed: () {
+  Widget build(BuildContext context) => RoundIconButton(
+        icon: Icons.arrow_back_rounded,
+        onTap: onTap ?? () => Navigator.of(context).maybePop(),
+      );
+}
+
+/// Width an app bar's leading slot needs to hold [AppBarBackButton] on the
+/// page margin (the default 56px slot would push the 44px button to the edge).
+const double kAppBarLeadingWidth = AppSpacing.screenMargin + 44 + 8;
+
+/// [AppBackButton] for an AppBar / SliverAppBar `leading:` slot, sitting on
+/// the 20px page margin. Pair it with `leadingWidth: kAppBarLeadingWidth`.
+class AppBarBackButton extends StatelessWidget {
+  const AppBarBackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.only(left: AppSpacing.screenMargin),
+        child: Align(alignment: Alignment.centerLeft, child: AppBackButton()),
+      );
+}
+
+/// A 44px round icon button: #15151B-at-70% well, 6% hairline, press scale.
+/// The building block for back / more / close / settings buttons. (Kept here
+/// rather than in theme/glass.dart so app_theme.dart stays dependency-free.)
+class RoundIconButton extends StatefulWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final double size;
+  final double iconSize;
+  final Color iconColor;
+  const RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.size = 44,
+    this.iconSize = 22,
+    this.iconColor = AppColors.textPrimary,
+  });
+
+  @override
+  State<RoundIconButton> createState() => _RoundIconButtonState();
+}
+
+class _RoundIconButtonState extends State<RoundIconButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: () {
           AppHaptics.light();
-          Navigator.of(context).pop();
+          widget.onTap();
         },
-        icon: const Icon(Icons.arrow_back_ios_new_rounded,
-            color: Colors.white, size: 20),
+        child: AnimatedScale(
+          scale: _down ? 0.92 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: widget.size,
+            height: widget.size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _down ? AppColors.glassFillActive : AppColors.glassFill,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child:
+                Icon(widget.icon, size: widget.iconSize, color: widget.iconColor),
+          ),
+        ),
+      );
+}
+
+/// The v2 toggle: 52×32 track, 26px knob that is ALWAYS white. Coral track
+/// when on, #2A2A33 when off — so "on" is the one that reads as lit.
+class AppToggle extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  const AppToggle({super.key, required this.value, this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onChanged != null;
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      child: GestureDetector(
+        onTap: enabled
+            ? () {
+                AppHaptics.selection();
+                onChanged!(!value);
+              }
+            : null,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.45,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            width: 52,
+            height: 32,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: value ? AppColors.accent : AppColors.toggleOff,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: AnimatedAlign(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: const BoxDecoration(
+                  color: AppColors.textPrimary,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                        color: Color(0x40000000),
+                        blurRadius: 4,
+                        offset: Offset(0, 1)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A soft fade from transparent to obsidian, laid behind floating chrome
+/// (mini player + nav) so content scrolling under it doesn't show through
+/// the gaps between and below the floating pieces.
+class BottomChromeFade extends StatelessWidget {
+  final double height;
+  const BottomChromeFade({super.key, this.height = 200});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Container(
+          height: height,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x000B0B0F), Color(0xE60B0B0F), AppColors.canvas],
+              stops: [0, 0.55, 1],
+            ),
+          ),
+        ),
       );
 }

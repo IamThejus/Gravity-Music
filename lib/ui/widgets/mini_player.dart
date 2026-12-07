@@ -1,8 +1,9 @@
 // ui/widgets/mini_player.dart
 //
-// Persistent floating glass mini-player (DESIGN.md → Mini-Player). Sits above
-// the floating nav, tinted by the current artwork, with a 2px progress line
-// at the very bottom of the glass. Tapping expands to NowPlayingScreen via a
+// Persistent floating glass mini-player (v2 design). A 64px neutral glass card
+// 8px above the floating nav: 48px art, then title + artist left-aligned right
+// next to it, play/pause + next on the right, and a 2px coral progress line
+// inside the bottom edge. Tapping expands to NowPlayingScreen via a
 // shared-element Hero on the artwork. Drives the existing PlayerController.
 //
 // Motion notes:
@@ -23,7 +24,7 @@ import '../../controllers/player_controller.dart';
 import '../../services/thumb_util.dart';
 import '../app_theme.dart';
 import '../now_playing/now_playing_screen.dart';
-import '../theme/dynamic_color_controller.dart';
+import '../shell/floating_nav_bar.dart' show kDockInset;
 import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../ui_helpers.dart';
@@ -106,7 +107,7 @@ class _ScreenWithMiniPlayerState extends State<ScreenWithMiniPlayer> {
                 key: _dockKey,
                 top: false,
                 child: const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
+                  padding: EdgeInsets.only(bottom: kDockInset),
                   child: MiniPlayer(),
                 ),
               ),
@@ -205,7 +206,6 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Get.find<DynamicColorController>();
     final pc = widget.pc;
     final song = widget.song;
     final art = sizedThumb(song.artUri?.toString(), ThumbnailSize.micro);
@@ -222,7 +222,7 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
         );
       },
       child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
+      padding: const EdgeInsets.symmetric(horizontal: kDockInset),
       child: GestureDetector(
         onTap: () => _openNowPlaying(context),
         onVerticalDragEnd: (d) {
@@ -234,15 +234,13 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
         onHorizontalDragStart: (_) => _slide.stop(),
         onHorizontalDragUpdate: _onDragUpdate,
         onHorizontalDragEnd: _onDragEnd,
-        // Tint follows the artwork accent; rebuilds only when the accent changes.
-        child: Obx(() => GlassContainer(
-              radius: AppRadius.lg,
-              blur: 24,
+        // Neutral glass — the artwork colour is for background glows only.
+        child: GlassContainer(
+              radius: AppRadius.card,
+              blur: 30,
               shadow: kGlassShadow,
-              fill: Color.alphaBlend(
-                  colors.accent.value.withOpacity(0.14), AppColors.glassFill),
               child: SizedBox(
-                height: 62,
+                height: 64,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -257,15 +255,15 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
                           createRectTween: (begin, end) =>
                               RectTween(begin: begin, end: end),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             child: AnimatedSwitcher(
                               duration: AppMotion.brisk,
                               switchInCurve: AppMotion.standardCurve,
                               child: art.isEmpty
                                   ? Container(
                                       key: const ValueKey('mp-art-ph'),
-                                      width: 46,
-                                      height: 46,
+                                      width: 48,
+                                      height: 48,
                                       color: AppColors.card,
                                       child: const Icon(Icons.music_note_rounded,
                                           size: 20,
@@ -273,13 +271,13 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
                                   : CachedNetworkImage(
                                       key: ValueKey(art),
                                       imageUrl: art,
-                                      width: 46,
-                                      height: 46,
+                                      width: 48,
+                                      height: 48,
                                       memCacheWidth:
-                                          (46 * MediaQuery.devicePixelRatioOf(context))
+                                          (48 * MediaQuery.devicePixelRatioOf(context))
                                               .round(),
                                       memCacheHeight:
-                                          (46 * MediaQuery.devicePixelRatioOf(context))
+                                          (48 * MediaQuery.devicePixelRatioOf(context))
                                               .round(),
                                       fit: BoxFit.cover),
                             ),
@@ -290,6 +288,17 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
                           child: AnimatedSwitcher(
                             duration: AppMotion.brisk,
                             switchInCurve: AppMotion.standardCurve,
+                            // The default layoutBuilder CENTRES its Stack, so
+                            // the shrink-wrapped title column floated to the
+                            // middle of the bar instead of sitting next to the
+                            // art. Pin it left.
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.centerLeft,
+                              children: [
+                                ...previous,
+                                if (current != null) current,
+                              ],
+                            ),
                             transitionBuilder: (child, anim) => FadeTransition(
                               opacity: anim,
                               child: SlideTransition(
@@ -309,12 +318,12 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
                                 Text(prettyTitle(song.title),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppText.trackTitle(size: 14)),
-                                const SizedBox(height: 1),
+                                    style: AppText.trackTitle(size: 15)),
+                                const SizedBox(height: 2),
                                 Text(prettyTitle(song.artist ?? ''),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppText.subtitle(size: 12.5)),
+                                    style: AppText.subtitle(size: 13)),
                               ],
                             ),
                           ),
@@ -370,7 +379,7 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
                   ],
                 ),
               ),
-            )),
+            ),
       ),
       ),
     );
@@ -410,7 +419,6 @@ class _MiniProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pc = Get.find<PlayerController>();
-    final colors = Get.find<DynamicColorController>();
     return RepaintBoundary(
       child: Obx(() {
         final bar = pc.progressBarState.value;
@@ -418,7 +426,7 @@ class _MiniProgress extends StatelessWidget {
             ? (bar.current.inMilliseconds / bar.total.inMilliseconds)
                 .clamp(0.0, 1.0)
             : 0.0;
-        final color = colors.accent.value;
+        const color = AppColors.accent;
         return TweenAnimationBuilder<double>(
           tween: Tween(end: progress),
           duration: const Duration(milliseconds: 600),

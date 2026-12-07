@@ -1,0 +1,405 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home — Gravity Music</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0F',
+        'surface-raised': '#15151B',
+        'surface-selected': '#1E1E26',
+        'on-surface': '#F5F5F7',
+        'on-surface-secondary': '#9A9AA5',
+        'on-surface-tertiary': '#82828D',
+        'icon-inactive': '#5C5C66',
+        'primary': '#FF6B5E',
+        'on-primary': '#0B0B0F',
+        'coral-container': '#410002',
+        'mint': '#5BE3B0',
+        'on-mint': '#0B0B0F',
+        'mint-container': '#003827',
+        'white-action': '#FFFFFF',
+        'on-white-action': '#0B0B0F',
+        'tint-violet': '#7C5CFF',
+        'tint-violet-bg': '#231B42',
+        'tint-amber': '#F59E0B',
+        'tint-amber-bg': '#3A280A',
+        'tint-teal': '#14B8A6',
+        'tint-teal-bg': '#0B2F2B',
+        'tint-crimson': '#EF4444',
+        'tint-crimson-bg': '#3B1414',
+        'tint-peach': '#FB923C',
+        'tint-peach-bg': '#3B2110',
+        'tint-rose': '#F43F5E',
+        'tint-rose-bg': '#3B121B',
+        'tint-sage': '#4ADE80',
+        'tint-sage-bg': '#133320',
+        'tint-saffron': '#EAB308',
+        'tint-saffron-bg': '#362B0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'thumb': '14px',
+        'card': '20px',
+        'hero': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'row-gap': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'lyrics': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'screen-title': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'player-title': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'lyrics-line': ['24px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'section-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'song-title': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'tile-title': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-caps': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-obsidian text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-obsidian pb-[172px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="px-page-margin pt-lg pb-md flex items-center justify-between">
+      <div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">Good afternoon</p>
+        <h1 data-design-text-token="screen-title" class="font-title text-screen-title text-on-surface">Gravity</h1>
+      </div>
+      <a href="../settings/Settings.html" aria-label="Account and settings" class="w-[40px] h-[40px] rounded-full overflow-hidden bg-surface-raised shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAqL2VhM9a615wBO0JNquPtM0Z1-RAS4BWOLCNSbudvkDOrXatjFLPjLTvGNKakZuY5o03Q3WHcxam-Jv8jwXCN7AqwWRT6ICxI8Qqcl1OhyDUJ2GYQww0SZvYnkydsHdN_1GEV4D6ia6CBa45asaonbHgzNcCLe9ZcVXhs5afgsSW1FENqTYf8aBqRhRB1zNR4ioVZzx7lrEwq9p8uE7W91E_kpH4_S1ci3Sb-9deVQQSFA5Pc" alt="Listener profile" class="w-full h-full object-cover">
+      </a>
+    </header>
+
+    <main class="flex flex-col gap-section">
+
+      <!-- 1) Hero Card: Today's mix -->
+      <section class="px-page-margin" aria-label="Today&#39;s mix">
+        <a href="../mix-detail/MixDetail.html" class="relative block w-full h-[200px] rounded-hero overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Malcolm Todd Mix cover art" class="absolute inset-0 w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/80 to-transparent"></div>
+          <div class="relative h-full p-page-margin flex items-end justify-between gap-md">
+            <div class="min-w-0">
+              <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface/90 mb-xs">MADE FOR YOU</span>
+              <h2 data-design-text-token="player-title" class="font-title text-player-title text-on-surface truncate">Malcolm Todd Mix</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary mt-xs">49 songs · refreshed today</p>
+            </div>
+            <span aria-hidden="true" class="w-[56px] h-[56px] rounded-full bg-primary text-on-primary shrink-0 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
+              <svg class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"></path>
+              </svg>
+            </span>
+          </div>
+        </a>
+      </section>
+
+      <!-- 2) Jump back in -->
+      <section class="px-page-margin">
+        <h2 data-design-text-token="section-title" class="font-title text-section-title text-on-surface mb-md">Jump back in</h2>
+        <div class="grid grid-cols-2 gap-row-gap">
+          <!-- Tile 1 -->
+          <a href="../now-playing/NowPlaying.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-[56px] rounded-thumb bg-surface-raised overflow-hidden flex items-center gap-row-gap pr-row-gap transition-colors duration-state-change ease-state-change active:bg-surface-selected">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Earrings" class="w-[56px] h-[56px] object-cover shrink-0">
+            <span data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface line-clamp-2">Earrings</span>
+          </a>
+          <!-- Tile 2 -->
+          <a href="../now-playing/NowPlaying.html" class="h-[56px] rounded-thumb bg-surface-raised overflow-hidden flex items-center gap-row-gap pr-row-gap transition-colors duration-state-change ease-state-change active:bg-surface-selected">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBr_6DpEOP5M5yJaxNjk47bHVo5-5Py5jK7R7nXPaDKWGKZGEv6ZUkgVE-uguKDOOOeVOW-ckqWiv1Br7FcR0zxeh_WLGntyN_0JM_JVrbYt-wcflkwruwfPVXH_sWS6u5Aq5mybPGOFDFRkwLM4FOXdz2ckvLi3b_76GN73xO7okZnHfuSOHBxWpoVNiVsRNy6FFj62boxr8ML7G5DZ7-sC_MFK_fHoaNvYPQgeKWRri_pUW-t" alt="Bin Tere" class="w-[56px] h-[56px] object-cover shrink-0">
+            <span data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface line-clamp-2">Bin Tere</span>
+          </a>
+          <!-- Tile 3 -->
+          <a href="../now-playing/NowPlaying.html" class="h-[56px] rounded-thumb bg-surface-raised overflow-hidden flex items-center gap-row-gap pr-row-gap transition-colors duration-state-change ease-state-change active:bg-surface-selected">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDcM4AtwZ2mO1tU1E2jx4mmzB6BQ7TPzlQPQndM04Z1Obz6UiD5kymGLae1xT_ZuPjZmnXi0BVIujmlfLVfSPPwuaEjymmt2V8bTgWxjkoh7NkUfcSMfAbl2MYtBpedOxuRbbX-hq2Rupv76tR-9-t0U_JYjBogPNvjTAUhS3PKO59j9r6635JteUKIYL3dV3b6vExiYK4MXvyKmNTd9ZzuMECfeKKc75S3hcbaHd5OUV1tMnxYLg" alt="Saiyaara" class="w-[56px] h-[56px] object-cover shrink-0">
+            <span data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface line-clamp-2">Saiyaara</span>
+          </a>
+          <!-- Tile 4 -->
+          <a href="../mix-detail/MixDetail.html" class="h-[56px] rounded-thumb bg-surface-raised overflow-hidden flex items-center gap-row-gap pr-row-gap transition-colors duration-state-change ease-state-change active:bg-surface-selected">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD9YO6WoLqw7FzbrBMf-4u7fAl1fz0u6LlA09TiO6b_PLntF9EYi71bwB4-qxInTj0h73wCLk7mw48X19CY4uUH0PpzDkK7APtERi2fSMr3zbEcyqOFx_YKmPX6nIwMfcXc0MAHlZNe47ti-_KMgIKxrYR-JLqKDhMSNK_6ypsr7-aNrQU2nU2OsN-pwV4iuaxhp9-6rz77BpK8OMO8I8ki1JgnRcrZKEFgeJy5zsx48CJTVA" alt="Keane Mix" class="w-[56px] h-[56px] object-cover shrink-0">
+            <span data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface line-clamp-2">Keane Mix</span>
+          </a>
+          <!-- Tile 5 -->
+          <a href="../library/Library.html" class="h-[56px] rounded-thumb bg-surface-raised overflow-hidden flex items-center gap-row-gap pr-row-gap transition-colors duration-state-change ease-state-change active:bg-surface-selected">
+            <div class="w-[56px] h-[56px] shrink-0 bg-coral-container text-primary flex items-center justify-center">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface line-clamp-2">Liked songs</span>
+          </a>
+          <!-- Tile 6 -->
+          <a href="../search/Search.html" class="h-[56px] rounded-thumb bg-surface-raised overflow-hidden flex items-center gap-row-gap pr-row-gap transition-colors duration-state-change ease-state-change active:bg-surface-selected">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfpMDV7MEGyec2zHAar_c9pIdENXyOXUktEpz3nm5x1dSKaxxpB8gmvo5NBEP0RJacR__ovTN3cxds9UA_f_DEH651jr-TpSUq9dcnrEh8I9WXBMgXzNPcoUIEaNfOJ57MEhVqZ36Zba-EvyGEjH5Lz0GocKuKq4h6xjJh8qn-f8tvxUX6807OQVcl2-Wk6S06O5kdlH6n04_LIDO0AvLjjlPVDPPjx01F-M8Fzajjrem4Qj6O" alt="Popular on Gravity" class="w-[56px] h-[56px] object-cover shrink-0">
+            <span data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface line-clamp-2">Popular on Gravity</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 3) Your top songs -->
+      <section class="px-page-margin">
+        <div class="flex items-baseline justify-between mb-md">
+          <h2 data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Your top songs</h2>
+          <a href="../library/Library.html" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">See all</a>
+        </div>
+        <ol class="flex flex-col gap-md">
+          <li class="flex items-center gap-row-gap">
+            <span data-design-text-token="section-title" class="w-[20px] font-title text-section-title text-on-surface-tertiary tabular-nums">1</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBr_6DpEOP5M5yJaxNjk47bHVo5-5Py5jK7R7nXPaDKWGKZGEv6ZUkgVE-uguKDOOOeVOW-ckqWiv1Br7FcR0zxeh_WLGntyN_0JM_JVrbYt-wcflkwruwfPVXH_sWS6u5Aq5mybPGOFDFRkwLM4FOXdz2ckvLi3b_76GN73xO7okZnHfuSOHBxWpoVNiVsRNy6FFj62boxr8ML7G5DZ7-sC_MFK_fHoaNvYPQgeKWRri_pUW-t" alt="Bin Tere" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Bin Tere</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Vishal &amp; Shekhar</p>
+            </div>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <span data-design-text-token="section-title" class="w-[20px] font-title text-section-title text-on-surface-tertiary tabular-nums">2</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDcM4AtwZ2mO1tU1E2jx4mmzB6BQ7TPzlQPQndM04Z1Obz6UiD5kymGLae1xT_ZuPjZmnXi0BVIujmlfLVfSPPwuaEjymmt2V8bTgWxjkoh7NkUfcSMfAbl2MYtBpedOxuRbbX-hq2Rupv76tR-9-t0U_JYjBogPNvjTAUhS3PKO59j9r6635JteUKIYL3dV3b6vExiYK4MXvyKmNTd9ZzuMECfeKKc75S3hcbaHd5OUV1tMnxYLg" alt="Saiyaara" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Saiyaara</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Mohit Chauhan</p>
+            </div>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <span data-design-text-token="section-title" class="w-[20px] font-title text-section-title text-on-surface-tertiary tabular-nums">3</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBVe5jThHz_0983GJ-dB1jWoSKBhJQB5Qc9e5A6wDNagysKpbsoL50zdj_4MLNizwsoiy1L4-7fiQ2PyYQ9rYlJCe_-3-R64prYBb02uHZs8AhCBjd8_UiUVP50Cr5Ecdzvlm6202rCfSMAYvVKTyIlHNW2ok118MaZBqk68Io4Y1zHQDtxS6-W1pN02KqZ_lLNn4x9WDTRdtl4KxyOTEZB-THwRAem2TQtrb1niTPN3-AtKotoYbLcWTozVmU" alt="Jee Le Zaraa" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Jee Le Zaraa</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Vishal Dadlani</p>
+            </div>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <span data-design-text-token="section-title" class="w-[20px] font-title text-section-title text-on-surface-tertiary tabular-nums">4</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAjdHoQI-ZSayUmDm5MZArOajpHLJsIDDt5D1tl58xAvbnJFt4PR5SbpSK_wejWjEfZLFq-IC_I8xcBTVFrmlFCX7aAkjEs-Z5i8xxP0cHefzCfbEEKb4_3S0HpuXrEAazxjU7r6gS3u288kMHC24MP4Z-vUPymbdneXw_zTPlPy2N5nHZ6uAfbH8Un-YZvhcrKaN03sTMyC7AJQEFsk-WDZRxrM7uEr9emmtn2r52SgWrDKzs" alt="Tera Hone Laga Hoon" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Tera Hone Laga Hoon</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Pritam</p>
+            </div>
+          </li>
+          <li class="flex items-center gap-row-gap">
+            <span data-design-text-token="section-title" class="w-[20px] font-title text-section-title text-on-surface-tertiary tabular-nums">5</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCq4A5vPcpJL8BytG7y7T239e9njW625jnMMqD5IffBcGySNomZ8uHACoUvxe7sPcOuijzR25YhJ0w-nQINC2JyF7ecPN3Txb8C_hBnLp1Lo5a0HVsuk27Qq37pgpPF9t5P_r2LLv1fBs1ZRK6x2spdEJhCoTF1jctYj6R3bVW_nk1u2DuNMaqhJyhKu34hD54yYKSAjtE2LbIm9nHsrZllioEjpl8bz6Vu39fDiks_yy9QNaDb4rv6pHI" alt="Raabta" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Raabta</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Arijit Singh</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 4) Made for you (160px square mix cards) -->
+      <section>
+        <h2 data-design-text-token="section-title" class="font-title text-section-title text-on-surface px-page-margin mb-md">Made for you</h2>
+        <div class="flex gap-row-gap overflow-x-auto no-scrollbar pl-page-margin pr-page-margin">
+          <a href="../mix-detail/MixDetail.html" class="w-[160px] shrink-0">
+            <div class="relative w-[160px] h-[160px] rounded-card overflow-hidden mb-sm shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBVe5jThHz_0983GJ-dB1jWoSKBhJQB5Qc9e5A6wDNagysKpbsoL50zdj_4MLNizwsoiy1L4-7fiQ2PyYQ9rYlJCe_-3-R64prYBb02uHZs8AhCBjd8_UiUVP50Cr5Ecdzvlm6202rCfSMAYvVKTyIlHNW2ok118MaZBqk68Io4Y1zHQDtxS6-W1pN02KqZ_lLNn4x9WDTRdtl4KxyOTEZB-THwRAem2TQtrb1niTPN3-AtKotoYbLcWTozVmU" alt="Vishal Dadlani Mix" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/30 to-transparent"></div>
+              <span data-design-text-token="label-caps" class="absolute top-row-gap left-row-gap font-label text-label-caps uppercase text-on-surface">MIX</span>
+            </div>
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Vishal Dadlani Mix</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">42 songs</p>
+          </a>
+          <a href="../mix-detail/MixDetail.html" class="w-[160px] shrink-0">
+            <div class="relative w-[160px] h-[160px] rounded-card overflow-hidden mb-sm shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAjdHoQI-ZSayUmDm5MZArOajpHLJsIDDt5D1tl58xAvbnJFt4PR5SbpSK_wejWjEfZLFq-IC_I8xcBTVFrmlFCX7aAkjEs-Z5i8xxP0cHefzCfbEEKb4_3S0HpuXrEAazxjU7r6gS3u288kMHC24MP4Z-vUPymbdneXw_zTPlPy2N5nHZ6uAfbH8Un-YZvhcrKaN03sTMyC7AJQEFsk-WDZRxrM7uEr9emmtn2r52SgWrDKzs" alt="Pritam Chakraborty Mix" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/30 to-transparent"></div>
+              <span data-design-text-token="label-caps" class="absolute top-row-gap left-row-gap font-label text-label-caps uppercase text-on-surface">MIX</span>
+            </div>
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Pritam Chakraborty Mix</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">50 songs</p>
+          </a>
+          <a href="../mix-detail/MixDetail.html" class="w-[160px] shrink-0">
+            <div class="relative w-[160px] h-[160px] rounded-card overflow-hidden mb-sm shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD9YO6WoLqw7FzbrBMf-4u7fAl1fz0u6LlA09TiO6b_PLntF9EYi71bwB4-qxInTj0h73wCLk7mw48X19CY4uUH0PpzDkK7APtERi2fSMr3zbEcyqOFx_YKmPX6nIwMfcXc0MAHlZNe47ti-_KMgIKxrYR-JLqKDhMSNK_6ypsr7-aNrQU2nU2OsN-pwV4iuaxhp9-6rz77BpK8OMO8I8ki1JgnRcrZKEFgeJy5zsx48CJTVA" alt="Keane Mix" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/30 to-transparent"></div>
+              <span data-design-text-token="label-caps" class="absolute top-row-gap left-row-gap font-label text-label-caps uppercase text-on-surface">MIX</span>
+            </div>
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Keane Mix</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">38 songs</p>
+          </a>
+          <a href="../mix-detail/MixDetail.html" class="w-[160px] shrink-0">
+            <div class="relative w-[160px] h-[160px] rounded-card overflow-hidden mb-sm shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCE3aQE6OJjx6AU8X3uiT-D2eyTciGR9KEBmYzM9LCJ6mtdhCX7lmIYIF1QYHObIc_bh4DVh1ToPNtESIoEX5rjacDrvLeH9nMp6JYswgQ4HHuWI1XAGR1Lyef03aA20alL5lDNPXZkkNIIDCOcRV_t3aw_Twt2JELhg7SIGxg5VNLpixI6PZfKt0dPWCPD1Y7AZ4703jVvdfhgdyzeC5k35NSwDrFyWYS5-8rUU0BD3eDslcs-MTB7" alt="Discovery Mix" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/30 to-transparent"></div>
+              <span data-design-text-token="label-caps" class="absolute top-row-gap left-row-gap font-label text-label-caps uppercase text-on-surface">MIX</span>
+            </div>
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Discovery Mix</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">30 songs</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- 5) Popular on Gravity (140px cards) -->
+      <section>
+        <div class="px-page-margin mb-md">
+          <h2 data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Popular on Gravity</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">What Gravity listeners are keeping</p>
+        </div>
+        <div class="flex gap-row-gap overflow-x-auto no-scrollbar pl-page-margin pr-page-margin">
+          <a href="../now-playing/NowPlaying.html" class="w-[140px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfpMDV7MEGyec2zHAar_c9pIdENXyOXUktEpz3nm5x1dSKaxxpB8gmvo5NBEP0RJacR__ovTN3cxds9UA_f_DEH651jr-TpSUq9dcnrEh8I9WXBMgXzNPcoUIEaNfOJ57MEhVqZ36Zba-EvyGEjH5Lz0GocKuKq4h6xjJh8qn-f8tvxUX6807OQVcl2-Wk6S06O5kdlH6n04_LIDO0AvLjjlPVDPPjx01F-M8Fzajjrem4Qj6O" alt="Babydoll" class="w-[140px] h-[140px] rounded-card object-cover mb-sm shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Babydoll</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Dominic Fike</p>
+          </a>
+          <a href="../now-playing/NowPlaying.html" class="w-[140px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDrkiJ3oMz_jRTvSJojPIDjX23UeHVJ-pHqzqVZ9csrZpgoKCe62r2_qKUX0JcU6GgQb0NNAw7D-gGAAOVfIvpdj5JIe-ObvzCTCaG3jTTonlX7b6-lQX_1toDpJWPczTq4XCmd2WptHp8rH4qIl72vqCq4aGtJsdwMcBo5T360d2_ZmjudEYTPvgTH74b7ltqEl0ezoyDkx28pLVzIkis1ayn0IcD4tJRM5VKYd9PEIkN5MwQ" alt="Tek It" class="w-[140px] h-[140px] rounded-card object-cover mb-sm shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Tek It</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Cafuné</p>
+          </a>
+          <a href="../now-playing/NowPlaying.html" class="w-[140px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCLeO2_vtUeQUxIPDAC0qfT0ITzttQykWii4BRTpnpCUTsgrULLFSriwmmD4rcK1S2BMzpa7uciC38Yybjz5_n1_dS7oJ08iqJF7cqvbeaCfb14MUM1j58fzdphww2x6ORxOeLN7GTfT3p7SgGpSZnOhG3osjItk6j6P9vDhikTa-20grV_PUv7gs7FMGa3N9AjQW49-_sjPhzG9-X5CYvne2HqkQKbuyQq16KEOqHgGsvnRjUfSiSXybzECU2s" alt="Sweater Weather" class="w-[140px] h-[140px] rounded-card object-cover mb-sm shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Sweater Weather</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">The Neighbourhood</p>
+          </a>
+          <a href="../now-playing/NowPlaying.html" class="w-[140px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDJ0B9ex84MEGu9HXUJlbNlRF4Qm4Y0xauxp4pSGdJU2K4cj1U2Bx5aOOYDKycWaXPPjW2f3yovHqYad4n1fPxjYi55kpZeJuT8Dn0hnBtkmA1NAtAP3nD7w2EkySitdMvXt-fmizTQ0x7pfesjKLgktcir_uGBO2DqSCykt4PE-N0M1iVLLH9lo0fBRzrUY-acCQN6kOCf6BFLLfIug1-WpvpT9rh8CXQFXguop4nQh1Zfw0DKe5XlzPkPbWQ" alt="I Wanna Be Yours" class="w-[140px] h-[140px] rounded-card object-cover mb-sm shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">I Wanna Be Yours</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Arctic Monkeys</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- 6) Rediscover (120px cards, slightly desaturated art) -->
+      <section>
+        <div class="px-page-margin mb-md">
+          <h2 data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Rediscover</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">Songs you loved but haven&#39;t played lately</p>
+        </div>
+        <div class="flex gap-row-gap overflow-x-auto no-scrollbar pl-page-margin pr-page-margin">
+          <a href="../now-playing/NowPlaying.html" class="w-[120px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCbz-DQk85ip25zX_mXk23gFy3CXM4nWl4xLXUF-ufQwRMWKCT5rwGMp1NLisHp0ZNoKhHsKUVdLGIoM5t-rTK6lQqc6tP6msxasupptMoH91XFl65obBXD6LrHWJn_d8Osbk8yLhBxjx65j3Sxq-YvHlTcBZYE6ZMaY97kgzuwNnTFIjYkZO9b-Ic3jLKXqZZiIaqJYPapgiERuJx9moUU9vhegJuY82Cq15YtlyVpOjDHqEKK" alt="Snowman" class="w-[120px] h-[120px] rounded-card object-cover saturate-50 opacity-90 mb-sm">
+            <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Snowman</p>
+            <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">Sia</p>
+          </a>
+          <a href="../now-playing/NowPlaying.html" class="w-[120px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD9YO6WoLqw7FzbrBMf-4u7fAl1fz0u6LlA09TiO6b_PLntF9EYi71bwB4-qxInTj0h73wCLk7mw48X19CY4uUH0PpzDkK7APtERi2fSMr3zbEcyqOFx_YKmPX6nIwMfcXc0MAHlZNe47ti-_KMgIKxrYR-JLqKDhMSNK_6ypsr7-aNrQU2nU2OsN-pwV4iuaxhp9-6rz77BpK8OMO8I8ki1JgnRcrZKEFgeJy5zsx48CJTVA" alt="Somewhere Only We Know" class="w-[120px] h-[120px] rounded-card object-cover saturate-50 opacity-90 mb-sm">
+            <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Somewhere Only We Know</p>
+            <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">Keane</p>
+          </a>
+          <a href="../now-playing/NowPlaying.html" class="w-[120px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC8XsiBsrgKHbRmPF_nQIPQFDx352vQUgF7s0fqq10G-yGB1CfcDQADo0JJH2iAIWBwEXskOQWKqyeQVJnze5VYQ7IFWBYiaEom6cSyLCgsP-RceJBo_C3KlclfoOJooDY0_QqHbciphQfkRAeZ7TbTgyxU_vc0B_Pp90pUV6Rib0Mhg14_PpCVmLSxUsHya-6d2aBrKwgT7zjwaUEPIiI-rJPShkTlsICKrjZMMNzRSm41X8Q" alt="The Fate of Ophelia" class="w-[120px] h-[120px] rounded-card object-cover saturate-50 opacity-90 mb-sm">
+            <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">The Fate of Ophelia</p>
+            <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">Taylor Swift</p>
+          </a>
+          <a href="../now-playing/NowPlaying.html" class="w-[120px] shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCq4A5vPcpJL8BytG7y7T239e9njW625jnMMqD5IffBcGySNomZ8uHACoUvxe7sPcOuijzR25YhJ0w-nQINC2JyF7ecPN3Txb8C_hBnLp1Lo5a0HVsuk27Qq37pgpPF9t5P_r2LLv1fBs1ZRK6x2spdEJhCoTF1jctYj6R3bVW_nk1u2DuNMaqhJyhKu34hD54yYKSAjtE2LbIm9nHsrZllioEjpl8bz6Vu39fDiks_yy9QNaDb4rv6pHI" alt="Love Me Not" class="w-[120px] h-[120px] rounded-card object-cover saturate-50 opacity-90 mb-sm">
+            <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Love Me Not</p>
+            <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">Ravyn Lenae</p>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Mini Player -->
+    <div class="fixed bottom-[84px] left-1/2 -translate-x-1/2 w-[366px] h-[64px] z-30 rounded-card bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden">
+      <div class="h-full px-sm flex items-center justify-between gap-row-gap">
+        <a href="../now-playing/NowPlaying.html" class="flex items-center gap-row-gap min-w-0 flex-1">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Earrings" class="w-[48px] h-[48px] rounded-thumb object-cover shrink-0">
+          <div class="min-w-0">
+            <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Earrings</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Malcolm Todd</p>
+          </div>
+        </a>
+        <div class="flex items-center gap-xs shrink-0 pr-xs">
+          <button type="button" aria-label="Pause" class="w-[40px] h-[40px] rounded-full text-on-surface flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1.5"></rect>
+              <rect x="14" y="5" width="4" height="14" rx="1.5"></rect>
+            </svg>
+          </button>
+          <button type="button" aria-label="Next track" class="w-[40px] h-[40px] rounded-full text-on-surface flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 5l9 7-9 7V5z"></path>
+              <path d="M19 5v14"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-white/10">
+        <div class="h-full w-[38%] bg-primary"></div>
+      </div>
+    </div>
+
+    <!-- Floating Bottom Navigation Pill -->
+    <nav aria-label="Primary navigation" class="fixed bottom-[12px] left-1/2 -translate-x-1/2 w-[366px] h-[64px] z-30 rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] shadow-[0_20px_50px_rgba(0,0,0,0.6)] flex items-center justify-around px-md">
+      <!-- Home (Active) -->
+      <a href="Home.html" aria-current="page" aria-label="Home" class="relative w-[48px] h-[48px] flex flex-col items-center justify-center text-on-surface">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"></path>
+        </svg>
+        <span class="w-[4px] h-[4px] rounded-full bg-primary mt-xs"></span>
+      </a>
+      <!-- Search -->
+      <a href="../search/Search.html" aria-label="Search" class="w-[48px] h-[48px] flex flex-col items-center justify-center text-icon-inactive">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+      </a>
+      <!-- Library -->
+      <a href="../library/Library.html" aria-label="Library" class="w-[48px] h-[48px] flex flex-col items-center justify-center text-icon-inactive">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+          <path d="M10.5 14.5V9.5l4-1v4.5"></path>
+          <circle cx="9" cy="14.5" r="1.5"></circle>
+          <circle cx="13" cy="13" r="1.5"></circle>
+        </svg>
+      </a>
+      <!-- Queue -->
+      <a href="../up-next-sheet/UpNextSheet.html" aria-label="Queue" class="w-[48px] h-[48px] flex flex-col items-center justify-center text-icon-inactive">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h12M4 12h12M4 17h8"></path>
+          <path d="M17 15l4 2.5-4 2.5V15z"></path>
+        </svg>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

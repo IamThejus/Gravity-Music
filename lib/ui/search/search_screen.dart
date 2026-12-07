@@ -18,7 +18,7 @@ import '../../services/album_service.dart';
 import '../../services/search_service.dart';
 import '../../services/thumb_util.dart';
 import '../app_theme.dart';
-import '../theme/glass.dart';
+import '../theme/motion.dart';
 import '../shell/responsive.dart';
 import '../ui_helpers.dart';
 import '../widgets/common_widgets.dart';
@@ -88,13 +88,15 @@ class SearchUiController extends GetxController {
 
 // ── Genre presets (each triggers a real search) ──────────────────────────────
 
+// Muted, low-saturation tints (v2): they colour the artwork without
+// competing with the coral accent.
 const _genres = [
-  ('Pop', Color(0xFF8E2DE2)),
-  ('Hip-Hop', Color(0xFF232526)),
-  ('Electronic', Color(0xFF0F2027)),
-  ('Rock', Color(0xFF93291E)),
-  ('Lofi', Color(0xFF42275A)),
-  ('Romance', Color(0xFFCB356B)),
+  ('Pop', Color(0xFF4E3A85)),
+  ('Hip-Hop', Color(0xFF6E5420)),
+  ('Electronic', Color(0xFF1C5450)),
+  ('Rock', Color(0xFF64262B)),
+  ('Lofi', Color(0xFF5A341F)),
+  ('Romance', Color(0xFF64223A)),
 ];
 
 // ── Screen ───────────────────────────────────────────────────────────────────
@@ -131,58 +133,70 @@ class SearchScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 16,
-                AppSpacing.screenMargin, AppSpacing.gutter),
+                AppSpacing.screenMargin, 20),
             child: Row(
               children: [
                 Expanded(child: Text('Search', style: AppText.heading(size: 32))),
               ],
             ),
           ),
-          // ── Glass search field ──────────────────────────────────────
+          // ── Search field ────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.screenMargin),
-            child: GlassContainer(
-              radius: AppRadius.pill,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Container(
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
               child: Row(
                 children: [
                   const Icon(Icons.search_rounded,
-                      color: AppColors.textTertiary, size: 22),
-                  const SizedBox(width: 10),
+                      color: AppColors.textSecondary, size: 22),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: TextField(
                       controller: sc.textController,
                       focusNode: sc.searchFocus,
                       onChanged: sc.onChanged,
-                      style: AppText.title(size: 15),
-                      cursorColor: Colors.white,
+                      style: AppText.trackTitle(),
+                      cursorColor: AppColors.accent,
+                      textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
                         isCollapsed: true,
                         contentPadding:
                             const EdgeInsets.symmetric(vertical: 14),
                         border: InputBorder.none,
-                        hintText: 'Artists, songs, or lyrics',
-                        hintStyle: AppText.subtitle(size: 15),
+                        hintText: 'Songs, artists or lyrics',
+                        hintStyle: AppText.subtitle(size: 16),
                       ),
                     ),
                   ),
                   Obx(() => sc.query.value.isEmpty
                       ? const SizedBox.shrink()
-                      : GestureDetector(
-                          onTap: () {
-                            sc.textController.clear();
-                            sc.onChanged('');
-                          },
-                          child: const Icon(Icons.close_rounded,
-                              color: AppColors.textTertiary, size: 20),
+                      : Semantics(
+                          button: true,
+                          label: 'Clear search',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              sc.textController.clear();
+                              sc.onChanged('');
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Icon(Icons.close_rounded,
+                                  color: AppColors.textSecondary, size: 20),
+                            ),
+                          ),
                         )),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.gutter),
+          const SizedBox(height: 24),
           Expanded(
             child: Obx(() {
               // Results view when a query is active.
@@ -298,8 +312,8 @@ class _AlbumCard extends StatelessWidget {
             ArtImage(
                 url: sizedThumb(album.thumbnail, ThumbnailSize.card),
                 size: 148,
-                radius: AppRadius.lg),
-            const SizedBox(height: 8),
+                radius: AppRadius.card),
+            const SizedBox(height: 10),
             Text(prettyTitle(album.title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -339,13 +353,18 @@ class _IdleView extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                        child: Text('Recent Searches',
-                            style: AppText.heading(size: 20))),
-                    GestureDetector(
-                      onTap: pc.clearSearchHistory,
-                      child: Text('Clear',
-                          style: AppText.caption(
-                              color: AppColors.textSecondaryHi)),
+                        child: Text('Recent', style: AppText.section())),
+                    Semantics(
+                      button: true,
+                      label: 'Clear recent',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: pc.clearSearchHistory,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text('Clear', style: AppText.subtitle(size: 15)),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -364,7 +383,7 @@ class _IdleView extends StatelessWidget {
                       duration: t.durationValue,
                     ),
                   )),
-              const SizedBox(height: AppSpacing.stackMd),
+              const SizedBox(height: AppSpacing.section - 8),
             ],
           );
         }),
@@ -377,9 +396,9 @@ class _IdleView extends StatelessWidget {
               crossAxisCount: gridColumns(c.maxWidth),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: AppSpacing.gutter,
-              mainAxisSpacing: AppSpacing.gutter,
-              childAspectRatio: 1.7,
+              crossAxisSpacing: AppSpacing.rowGap,
+              mainAxisSpacing: AppSpacing.rowGap,
+              childAspectRatio: 1.55,
               children: _genres
                   .map((g) => _GenreTile(
                         label: g.$1,
@@ -433,10 +452,11 @@ class _GenreTileState extends State<_GenreTile> {
   @override
   Widget build(BuildContext context) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    return GestureDetector(
+    return Pressable(
+      pressedScale: 0.97,
       onTap: widget.onTap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -445,7 +465,10 @@ class _GenreTileState extends State<_GenreTile> {
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [widget.color, widget.color.withOpacity(0.4)],
+                  colors: [
+                    widget.color,
+                    Color.lerp(widget.color, AppColors.canvas, 0.45)!,
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -460,13 +483,14 @@ class _GenreTileState extends State<_GenreTile> {
                 fadeInDuration: const Duration(milliseconds: 350),
                 errorWidget: (_, __, ___) => const SizedBox.shrink(),
               ),
-            // Genre-tinted scrim so the label stays legible over any artwork.
+            // Genre-tinted wash: the art reads as a texture in the genre's
+            // colour, deepening toward the label so it stays legible.
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    widget.color.withOpacity(0.30),
-                    Colors.black.withOpacity(0.62),
+                    widget.color.withValues(alpha: 0.55),
+                    widget.color.withValues(alpha: 0.92),
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -474,10 +498,13 @@ class _GenreTileState extends State<_GenreTile> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Align(
                 alignment: Alignment.bottomLeft,
-                child: Text(widget.label, style: AppText.heading(size: 18)),
+                child: Text(widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.heading(size: 24)),
               ),
             ),
           ],

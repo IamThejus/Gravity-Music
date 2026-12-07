@@ -61,7 +61,8 @@ class _PodcastEpisodeScreenState extends State<PodcastEpisodeScreen> {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
-              leading: const AppBackButton(),
+              leadingWidth: kAppBarLeadingWidth,
+              leading: const AppBarBackButton(),
               title: Text('Episode', style: AppText.navTitle()),
             ),
             SliverToBoxAdapter(

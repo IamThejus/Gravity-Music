@@ -10,9 +10,11 @@ import '../app_theme.dart';
 import '../theme/motion.dart';
 import '../ui_helpers.dart';
 
-/// "PLAYLIST" / "RECENTLY PLAYED" style section heading with optional action.
+/// Section heading (20/28 semibold) with an optional one-line subtitle and a
+/// trailing action ("See all" text or a custom widget).
 class SectionHeader extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -23,6 +25,7 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
     required this.title,
+    this.subtitle,
     this.actionLabel,
     this.onAction,
     this.action,
@@ -31,12 +34,27 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenMargin, 0, AppSpacing.screenMargin, AppSpacing.stackSm + 4),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 0,
+          AppSpacing.screenMargin, AppSpacing.gutter),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(child: Text(title, style: AppText.heading(size: 20))),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.section()),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.subtitle()),
+                  ),
+              ],
+            ),
+          ),
           if (action != null)
             action!
           else if (actionLabel != null)
@@ -46,7 +64,7 @@ class SectionHeader extends StatelessWidget {
                 onAction?.call();
               },
               child: Text(actionLabel!,
-                  style: AppText.caption(color: AppColors.textSecondaryHi)),
+                  style: AppText.subtitle(color: AppColors.textSecondary)),
             ),
         ],
       ),
@@ -99,8 +117,8 @@ class GlassPillButton extends StatelessWidget {
   }
 }
 
-/// Rounded artwork with a subtle inner glow so it never disappears into the
-/// black canvas (DESIGN.md → Cards). Falls back to a music-note placeholder.
+/// Rounded artwork on a #15151B well (so it never disappears into the
+/// obsidian canvas). Falls back to a music-note placeholder.
 class ArtImage extends StatelessWidget {
   final String url;
   final double size;
@@ -111,7 +129,7 @@ class ArtImage extends StatelessWidget {
     super.key,
     required this.url,
     this.size = 56,
-    this.radius = AppRadius.md,
+    this.radius = AppRadius.thumb,
     this.fit = BoxFit.cover,
   });
 
@@ -141,12 +159,6 @@ class ArtImage extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: br,
         color: AppColors.card,
-        boxShadow: const [
-          // Subtle inner glow so art never vanishes into the black canvas
-          // (Gravity signature). Softened 0x33→0x22 so it reads as a halo,
-          // not a heavy ring.
-          BoxShadow(color: Color(0x22FFFFFF), blurRadius: 16, spreadRadius: -8),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: url.isEmpty
@@ -206,26 +218,53 @@ class ArtCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                ArtImage(url: imageUrl, size: size, radius: AppRadius.lg),
-                if (overline != null)
+                ArtImage(url: imageUrl, size: size, radius: AppRadius.card),
+                if (overline != null) ...[
+                  // A soft top scrim so the white eyebrow reads on any art.
                   Positioned(
-                    left: 12,
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 56,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(AppRadius.card)),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.45),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 14,
                     top: 12,
                     child: Text(overline!,
-                        style: AppText.label(color: Colors.white70)),
+                        style: AppText.label(color: AppColors.textPrimary)),
                   ),
+                ],
               ],
             ),
-            const SizedBox(height: AppSpacing.stackSm),
+            const SizedBox(height: 10),
             Text(prettyTitle(title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.title(size: 14)),
+                style: AppText.trackTitle(size: 15)),
             if (subtitle != null)
-              Text(prettyTitle(subtitle!),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.subtitle(size: 12)),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(prettyTitle(subtitle!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.subtitle(size: 13)),
+              ),
           ],
         ),
       ),
@@ -271,11 +310,11 @@ class TrackTile extends StatelessWidget {
         // A touch more vertical air (8→10) for Apple-Music breathing room
         // without inflating the row; keeps density, improves scanability.
         padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.screenMargin, vertical: 10),
+            horizontal: AppSpacing.screenMargin, vertical: 8),
         child: Row(
           children: [
-            ArtImage(url: imageUrl, size: 52),
-            const SizedBox(width: 14),
+            ArtImage(url: imageUrl, size: 56),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,19 +328,23 @@ class TrackTile extends StatelessWidget {
                           color: active
                               ? AppColors.white
                               : AppColors.textPrimary)),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(prettyTitle(subtitle),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.subtitle(size: 13)),
+                      style: AppText.subtitle()),
                 ],
               ),
             ),
             if (trailing != null) trailing!,
             if (trailing == null && trailingText != null)
               Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Text(trailingText!, style: AppText.caption()),
+                padding: const EdgeInsets.only(left: 12),
+                child: Text(trailingText!,
+                    style: AppText.subtitle(color: AppColors.textTertiary)
+                        .copyWith(fontFeatures: const [
+                      FontFeature.tabularFigures()
+                    ])),
               ),
           ],
         ),
@@ -333,19 +376,119 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: AppColors.textTertiary),
-            const SizedBox(height: AppSpacing.gutter),
-            Text(title, style: AppText.heading(size: 18)),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+              child: Icon(icon, size: 30, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.gutter + 4),
+            Text(title,
+                textAlign: TextAlign.center, style: AppText.heading(size: 20)),
             const SizedBox(height: AppSpacing.stackSm),
             Text(message,
-                textAlign: TextAlign.center,
-                style: AppText.subtitle(size: 14)),
+                textAlign: TextAlign.center, style: AppText.subtitle(size: 14)),
             if (action != null) ...[
               const SizedBox(height: AppSpacing.stackMd),
               action!,
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// `flexibleSpace` for album/playlist detail pages: a centred cover block that
+/// parallaxes up and fades out as the bar collapses, then the page title fades
+/// into the toolbar. A plain [FlexibleSpaceBar] only starts fading in the last
+/// toolbar-height of the collapse, so the cover was hard-cropped flat against
+/// the toolbar edge for most of the scroll.
+class DetailHeaderSpace extends StatelessWidget {
+  /// Laid out at the bar's full expanded height (top padding included).
+  final Widget background;
+  final String title;
+
+  /// Width the toolbar's action buttons occupy, so the title stops short.
+  final double actionsWidth;
+
+  const DetailHeaderSpace({
+    super.key,
+    required this.background,
+    required this.title,
+    this.actionsWidth = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s =
+        context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
+    if (s == null) return background;
+    final range = s.maxExtent - s.minExtent;
+    // 1 = fully expanded, 0 = collapsed to the toolbar.
+    final t = range <= 0
+        ? 0.0
+        : ((s.currentExtent - s.minExtent) / range).clamp(0.0, 1.0);
+    final top = MediaQuery.paddingOf(context).top;
+
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned(
+            top: -(s.maxExtent - s.currentExtent) * 0.5,
+            left: 0,
+            right: 0,
+            height: s.maxExtent,
+            child: Opacity(
+              opacity:
+                  const Interval(0.4, 1.0, curve: Curves.easeIn).transform(t),
+              child: background,
+            ),
+          ),
+          // Softens the edge where the shrinking bar clips the cover.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 48,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 1 - t,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppColors.canvas.withValues(alpha: 0),
+                        AppColors.canvas,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: top,
+            left: kAppBarLeadingWidth + 8,
+            right: actionsWidth + AppSpacing.screenMargin,
+            height: kToolbarHeight,
+            child: Opacity(
+              opacity: ((0.2 - t) / 0.2).clamp(0.0, 1.0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(title,
+                    style: AppText.navTitle(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

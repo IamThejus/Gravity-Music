@@ -258,7 +258,8 @@ class ImportPreviewScreen extends StatelessWidget {
             SliverAppBar(
               backgroundColor: AppColors.canvas,
               pinned: true,
-              leading: const AppBackButton(),
+              leadingWidth: kAppBarLeadingWidth,
+              leading: const AppBarBackButton(),
               title: Text('Import Playlist', style: AppText.title(size: 18)),
             ),
             // ── Summary ───────────────────────────────────────────────────

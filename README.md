@@ -6,7 +6,7 @@
 
 A free and open-source music player with dynamic album-driven visuals, a floating glassmorphism UI, personalized on-device discovery, and playlists — built with Flutter and streaming from YouTube. Runs on Android (primary target) and Linux/Windows desktop.
 
-**No ads. No trackers. No accounts. No paywalls.** Every feature is available to everyone, forever — there is no paid tier and nothing is held back. Personalization (mixes, recommendations, taste profile) is computed entirely **on your device**; there is no backend server collecting your listening data. Cloud sync is optional and opt-in. The only thing the app ever reports is an anonymous, aggregate usage heartbeat — a random ID, platform, and app version, nothing more — fully documented in [Privacy & Anonymous Usage Stats](#privacy--anonymous-usage-stats).
+**No ads. No trackers. No accounts. No paywalls.** Every feature is available to everyone, forever — there is no paid tier and nothing is held back. Personalization (mixes, recommendations, taste profile) is computed entirely **on your device**; your listening history never leaves it. Cloud sync is optional and opt-in; if you turn it on, your synced playlists and liked songs also feed anonymous, combined community picks, which you can switch off in Settings → Privacy. The only thing the app ever reports is an anonymous, aggregate usage heartbeat — a random ID, platform, and app version, nothing more — fully documented in [Privacy & Anonymous Usage Stats](#privacy--anonymous-usage-stats).
 
 > **Note:** Gravity Music is a non-commercial, open-source client for educational and personal use. It hosts no audio and is not affiliated with YouTube, Google, Spotify, or Apple. See the [Disclaimer](#disclaimer) before using it.
 
@@ -81,7 +81,8 @@ Grab the latest build for your platform from the [**Releases**](https://github.c
 
 - **Cinematic Dark UI** — obsidian glassmorphism design with floating navigation, a floating mini-player, and blurred translucent surfaces
 - **Dynamic theming** — accent and background colors are extracted from the current track's artwork
-- **Home** — recently played, personalized "Mixes" generated on-device from your listening history (Artist Mixes, Discovery, Repeat Rewind, Throwbacks, Favorites), and your playlists
+- **Home** — recently played, **Your Top Songs** and **Rediscover** (forgotten favourites, rotated daily), personalized "Mixes" generated on-device from your listening history (Artist Mixes, Discovery, Repeat Rewind, Throwbacks, Favorites), **Popular on Gravity**, and your playlists
+- **Community picks** — "Popular on Gravity" on Home, "More like this" in the queue, and a few community suggestions mixed into up next, all drawn from songs Gravity listeners keep in their playlists (see [Community recommendations](#community-recommendations))
 - **Search** — find songs, artists, and genres on YouTube Music, plus **album results**: open an album for its full tracklist, artwork and metadata, then play or shuffle it like any playlist
 - **Library** — liked songs, custom playlists, and offline downloads
 - **Offline playlists** — download an entire playlist for offline listening in the background, with progress and completion badges on the playlist tile
@@ -91,11 +92,11 @@ Grab the latest build for your platform from the [**Releases**](https://github.c
 - **Android Auto** — browse and play your playlists from the car
 - **Desktop experience** — sidebar layout, a persistent now-playing bar with a volume slider, and full keyboard shortcuts (see below)
 - **Offline-friendly caching** — resolved stream URLs, song downloads, home/playlist/album data are cached locally
-- **Cloud sync (optional)** — sign in with Google to back up and sync your liked songs and playlists across devices via Supabase; the app remains fully offline and account-free unless you opt in
+- **Cloud sync (optional)** — sign in with Google to back up and sync your liked songs and playlists across devices via Supabase; the app remains fully offline and account-free unless you opt in. Signed-in libraries also count towards the anonymous community picks, unless you switch that off ([details](#community-recommendations))
 
 ## Privacy & Anonymous Usage Stats
 
-Gravity Music collects **no personal data**. There are no analytics SDKs, no trackers, and no account requirement — personalization runs entirely on your device.
+Gravity Music collects **no personal data**. There are no analytics SDKs, no trackers, and no account requirement. Personalization runs entirely on your device, and your listening history is never uploaded.
 
 To power the two public counters on the website (🎧 *listening now* / 📱 *installations*), the app sends a tiny anonymous **heartbeat** to a self-hosted [Cloudflare Worker](https://workers.cloudflare.com/) — **only while music is actually playing**, once per minute. Nothing is sent on app open, browsing, searching, or while paused.
 
@@ -107,9 +108,24 @@ Each heartbeat contains exactly three fields:
 | `platform` | `android` | per-platform counts |
 | `app_version` | `1.4.0` | version adoption |
 
-**What is never collected:** songs, artists, playlists, listening or search history, user identity, emails, device identifiers (Android ID, IMEI, MAC address, advertising ID, serial number), or location. IP addresses are not persisted. The random ID cannot be traced back to you or your device — it isn't derived from anything — and clearing the app's data simply generates a new one.
+**What the heartbeat never collects:** songs, artists, playlists, listening or search history, user identity, emails, device identifiers (Android ID, IMEI, MAC address, advertising ID, serial number), or location. IP addresses are not persisted. The random ID cannot be traced back to you or your device — it isn't derived from anything — and clearing the app's data simply generates a new one.
 
 The backend stores only: the anonymous ID, platform, app version, and first-seen / last-heartbeat timestamps. The entire client implementation is ~150 lines of open, auditable code: [`lib/services/heartbeat_service.dart`](lib/services/heartbeat_service.dart).
+
+### Community recommendations
+
+This applies **only if you sign in for cloud sync**. Without an account, nothing about your library leaves your device; you still see the community picks, you just don't add to them.
+
+If you are signed in, the playlists and liked songs you already sync are included in a nightly summary that powers "Popular on Gravity", "More like this" and part of up next. It is on by default, the app tells you once when it starts, and you can switch it off at any time in **Settings → Privacy → Contribute to community recommendations**. Switching it off removes your library from the next nightly rebuild, within 24 hours.
+
+How your library is protected:
+
+- **Only combined totals are published.** The app can ask for two things: a list of popular songs, and songs that go well with a given song. Both return song names, artists and artwork only. No user IDs, no account details, no play counts and no per-song numbers are ever returned.
+- **Minimum crowd sizes.** A song counts as popular only when at least **5** different listeners have it. Two songs are linked as "goes well together" only when at least **3** different listeners keep both in the same playlist. A song that only you have never appears.
+- **Your listening history is not used.** Play counts, search history and what you are playing stay on your device. Only the playlists and likes you chose to sync are counted.
+- **The raw data stays locked away.** The summaries live in a private database schema that the app cannot read directly, and your own synced rows remain readable only by you (row-level security).
+
+The full definition is public and auditable: the "Community recommendations" section of [`supabase/schema.sql`](supabase/schema.sql) and [`lib/services/cloud/community_service.dart`](lib/services/cloud/community_service.dart).
 
 ## Keyboard Shortcuts (desktop)
 

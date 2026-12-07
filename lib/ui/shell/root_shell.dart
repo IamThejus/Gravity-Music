@@ -156,6 +156,15 @@ class _RootShellState extends State<RootShell>
         body: Stack(
           children: [
             Positioned.fill(child: _content()),
+            // Soft obsidian fade under the floating dock, so rows scrolling
+            // beneath it don't show through the gaps between and below the
+            // mini player and nav pill.
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: BottomChromeFade(height: 190),
+            ),
             Positioned(
               left: 0,
               right: 0,
@@ -163,7 +172,7 @@ class _RootShellState extends State<RootShell>
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: kDockInset),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -174,7 +183,7 @@ class _RootShellState extends State<RootShell>
                       // playing — so an episode is never drawn through music
                       // chrome, even while Music Mode is on screen.
                       const ModeAwareMiniPlayer(),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       FloatingNavBar(currentIndex: _index, onTap: _onTap),
                     ],
                   ),

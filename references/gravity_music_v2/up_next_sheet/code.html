@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Up Next Sheet — Gravity Music</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0F',
+        'surface-raised': '#15151B',
+        'surface-selected': '#1E1E26',
+        'on-surface': '#F5F5F7',
+        'on-surface-secondary': '#9A9AA5',
+        'on-surface-tertiary': '#82828D',
+        'icon-inactive': '#5C5C66',
+        'primary': '#FF6B5E',
+        'on-primary': '#0B0B0F',
+        'coral-container': '#410002',
+        'mint': '#5BE3B0',
+        'on-mint': '#0B0B0F',
+        'mint-container': '#003827',
+        'white-action': '#FFFFFF',
+        'on-white-action': '#0B0B0F',
+        'tint-violet': '#7C5CFF',
+        'tint-violet-bg': '#231B42',
+        'tint-amber': '#F59E0B',
+        'tint-amber-bg': '#3A280A',
+        'tint-teal': '#14B8A6',
+        'tint-teal-bg': '#0B2F2B',
+        'tint-crimson': '#EF4444',
+        'tint-crimson-bg': '#3B1414',
+        'tint-peach': '#FB923C',
+        'tint-peach-bg': '#3B2110',
+        'tint-rose': '#F43F5E',
+        'tint-rose-bg': '#3B121B',
+        'tint-sage': '#4ADE80',
+        'tint-sage-bg': '#133320',
+        'tint-saffron': '#EAB308',
+        'tint-saffron-bg': '#362B0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'thumb': '14px',
+        'card': '20px',
+        'hero': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'row-gap': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'lyrics': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'screen-title': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'player-title': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'lyrics-line': ['24px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'section-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'song-title': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'tile-title': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-caps': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes eqBar1 { 0%, 100% { height: 6px; } 50% { height: 16px; } }
+    @keyframes eqBar2 { 0%, 100% { height: 14px; } 50% { height: 5px; } }
+    @keyframes eqBar3 { 0%, 100% { height: 9px; } 50% { height: 18px; } }
+    .eq-1 { animation: eqBar1 0.9s ease-in-out infinite; }
+    .eq-2 { animation: eqBar2 0.75s ease-in-out infinite; }
+    .eq-3 { animation: eqBar3 1.05s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-obsidian text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-obsidian overflow-hidden flex flex-col justify-end" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Dimmed Now Playing backdrop -->
+    <div aria-hidden="true" class="absolute inset-0 px-page-margin pt-lg opacity-35 pointer-events-none">
+      <div class="flex items-center justify-between">
+        <div class="w-[44px] h-[44px] rounded-full bg-surface-raised"></div>
+        <div class="w-[140px] h-[10px] rounded-full bg-surface-raised"></div>
+        <div class="w-[44px] h-[44px] rounded-full bg-surface-raised"></div>
+      </div>
+      <div class="mt-lg w-full aspect-square rounded-hero overflow-hidden">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt class="w-full h-full object-cover">
+      </div>
+    </div>
+    <div aria-hidden="true" class="absolute inset-0 bg-obsidian/65"></div>
+
+    <!-- Bottom Sheet (85% height, #15151B, 28px top corners) -->
+    <section aria-label="Up next queue" class="relative z-10 w-full min-h-[720px] rounded-t-sheet bg-surface-raised shadow-[0_-20px_60px_rgba(0,0,0,0.75)] flex flex-col pt-row-gap pb-lg">
+      <!-- Grab handle -->
+      <div class="w-[36px] h-[4px] rounded-full bg-on-surface-tertiary/50 mx-auto mb-md"></div>
+
+      <!-- Header -->
+      <header class="px-page-margin flex items-center justify-between mb-lg">
+        <h1 data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Up next</h1>
+        <button type="button" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">Clear</button>
+      </header>
+
+      <div class="flex flex-col gap-lg overflow-y-auto no-scrollbar">
+
+        <!-- NOW PLAYING -->
+        <div class="px-page-margin">
+          <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface-tertiary mb-row-gap">NOW PLAYING</span>
+          <div class="flex items-center gap-row-gap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Earrings" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Earrings</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Malcolm Todd</p>
+            </div>
+            <!-- Animated coral equaliser -->
+            <div aria-label="Playing" class="flex items-end gap-[3px] h-[18px] pr-xs">
+              <span class="w-[3px] rounded-full bg-primary eq-1"></span>
+              <span class="w-[3px] rounded-full bg-primary eq-2"></span>
+              <span class="w-[3px] rounded-full bg-primary eq-3"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MORE LIKE THIS -->
+        <div>
+          <div class="px-page-margin mb-row-gap">
+            <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface-tertiary">MORE LIKE THIS</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary mt-xs">What Gravity listeners pair with this song</p>
+          </div>
+          <div class="flex gap-row-gap overflow-x-auto no-scrollbar pl-page-margin pr-page-margin">
+            <!-- Card 1 -->
+            <div class="w-[96px] shrink-0">
+              <div class="relative w-[96px] h-[96px] rounded-thumb overflow-hidden mb-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDrkiJ3oMz_jRTvSJojPIDjX23UeHVJ-pHqzqVZ9csrZpgoKCe62r2_qKUX0JcU6GgQb0NNAw7D-gGAAOVfIvpdj5JIe-ObvzCTCaG3jTTonlX7b6-lQX_1toDpJWPczTq4XCmd2WptHp8rH4qIl72vqCq4aGtJsdwMcBo5T360d2_ZmjudEYTPvgTH74b7ltqEl0ezoyDkx28pLVzIkis1ayn0IcD4tJRM5VKYd9PEIkN5MwQ" alt="Tek It" class="w-full h-full object-cover">
+                <button type="button" aria-label="Add Tek It to queue" class="absolute bottom-xs right-xs w-[28px] h-[28px] rounded-full bg-obsidian/75 backdrop-blur-md text-on-surface flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                </button>
+              </div>
+              <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Tek It</p>
+              <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">Cafuné</p>
+            </div>
+            <!-- Card 2 -->
+            <div class="w-[96px] shrink-0">
+              <div class="relative w-[96px] h-[96px] rounded-thumb overflow-hidden mb-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfpMDV7MEGyec2zHAar_c9pIdENXyOXUktEpz3nm5x1dSKaxxpB8gmvo5NBEP0RJacR__ovTN3cxds9UA_f_DEH651jr-TpSUq9dcnrEh8I9WXBMgXzNPcoUIEaNfOJ57MEhVqZ36Zba-EvyGEjH5Lz0GocKuKq4h6xjJh8qn-f8tvxUX6807OQVcl2-Wk6S06O5kdlH6n04_LIDO0AvLjjlPVDPPjx01F-M8Fzajjrem4Qj6O" alt="Babydoll" class="w-full h-full object-cover">
+                <button type="button" aria-label="Add Babydoll to queue" class="absolute bottom-xs right-xs w-[28px] h-[28px] rounded-full bg-obsidian/75 backdrop-blur-md text-on-surface flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                </button>
+              </div>
+              <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Babydoll</p>
+              <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">Dominic Fike</p>
+            </div>
+            <!-- Card 3 -->
+            <div class="w-[96px] shrink-0">
+              <div class="relative w-[96px] h-[96px] rounded-thumb overflow-hidden mb-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt="Apple Cider" class="w-full h-full object-cover">
+                <button type="button" aria-label="Add Apple Cider to queue" class="absolute bottom-xs right-xs w-[28px] h-[28px] rounded-full bg-obsidian/75 backdrop-blur-md text-on-surface flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                </button>
+              </div>
+              <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Apple Cider</p>
+              <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">beabadoobee</p>
+            </div>
+            <!-- Card 4 -->
+            <div class="w-[96px] shrink-0">
+              <div class="relative w-[96px] h-[96px] rounded-thumb overflow-hidden mb-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCE3aQE6OJjx6AU8X3uiT-D2eyTciGR9KEBmYzM9LCJ6mtdhCX7lmIYIF1QYHObIc_bh4DVh1ToPNtESIoEX5rjacDrvLeH9nMp6JYswgQ4HHuWI1XAGR1Lyef03aA20alL5lDNPXZkkNIIDCOcRV_t3aw_Twt2JELhg7SIGxg5VNLpixI6PZfKt0dPWCPD1Y7AZ4703jVvdfhgdyzeC5k35NSwDrFyWYS5-8rUU0BD3eDslcs-MTB7" alt="Seventh Heaven" class="w-full h-full object-cover">
+                <button type="button" aria-label="Add Seventh Heaven to queue" class="absolute bottom-xs right-xs w-[28px] h-[28px] rounded-full bg-obsidian/75 backdrop-blur-md text-on-surface flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                </button>
+              </div>
+              <p data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Seventh Heaven</p>
+              <p data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary truncate">Inoha</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEXT UP -->
+        <div class="px-page-margin">
+          <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface-tertiary mb-row-gap">NEXT UP</span>
+          <ul data-component-id="list-trailing-action" data-component-type="list" data-component-variant="with-trailing-action" class="flex flex-col gap-md">
+            <li class="flex items-center gap-row-gap">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCq4A5vPcpJL8BytG7y7T239e9njW625jnMMqD5IffBcGySNomZ8uHACoUvxe7sPcOuijzR25YhJ0w-nQINC2JyF7ecPN3Txb8C_hBnLp1Lo5a0HVsuk27Qq37pgpPF9t5P_r2LLv1fBs1ZRK6x2spdEJhCoTF1jctYj6R3bVW_nk1u2DuNMaqhJyhKu34hD54yYKSAjtE2LbIm9nHsrZllioEjpl8bz6Vu39fDiks_yy9QNaDb4rv6pHI" alt="Love Me Not" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+              <div class="min-w-0 flex-1">
+                <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Love Me Not</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Ravyn Lenae</p>
+              </div>
+              <button type="button" aria-label="Reorder Love Me Not" class="w-8 h-8 flex items-center justify-center text-on-surface-tertiary">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"></path></svg>
+              </button>
+            </li>
+            <li class="flex items-center gap-row-gap">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAjdHoQI-ZSayUmDm5MZArOajpHLJsIDDt5D1tl58xAvbnJFt4PR5SbpSK_wejWjEfZLFq-IC_I8xcBTVFrmlFCX7aAkjEs-Z5i8xxP0cHefzCfbEEKb4_3S0HpuXrEAazxjU7r6gS3u288kMHC24MP4Z-vUPymbdneXw_zTPlPy2N5nHZ6uAfbH8Un-YZvhcrKaN03sTMyC7AJQEFsk-WDZRxrM7uEr9emmtn2r52SgWrDKzs" alt="Tera Hone Laga Hoon" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+              <div class="min-w-0 flex-1">
+                <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Tera Hone Laga Hoon</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Pritam</p>
+              </div>
+              <button type="button" aria-label="Reorder Tera Hone Laga Hoon" class="w-8 h-8 flex items-center justify-center text-on-surface-tertiary">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"></path></svg>
+              </button>
+            </li>
+            <li class="flex items-center gap-row-gap">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCbz-DQk85ip25zX_mXk23gFy3CXM4nWl4xLXUF-ufQwRMWKCT5rwGMp1NLisHp0ZNoKhHsKUVdLGIoM5t-rTK6lQqc6tP6msxasupptMoH91XFl65obBXD6LrHWJn_d8Osbk8yLhBxjx65j3Sxq-YvHlTcBZYE6ZMaY97kgzuwNnTFIjYkZO9b-Ic3jLKXqZZiIaqJYPapgiERuJx9moUU9vhegJuY82Cq15YtlyVpOjDHqEKK" alt="Snowman" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+              <div class="min-w-0 flex-1">
+                <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">Snowman</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Sia</p>
+              </div>
+              <button type="button" aria-label="Reorder Snowman" class="w-8 h-8 flex items-center justify-center text-on-surface-tertiary">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"></path></svg>
+              </button>
+            </li>
+            <li class="flex items-center gap-row-gap">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrC8XsiBsrgKHbRmPF_nQIPQFDx352vQUgF7s0fqq10G-yGB1CfcDQADo0JJH2iAIWBwEXskOQWKqyeQVJnze5VYQ7IFWBYiaEom6cSyLCgsP-RceJBo_C3KlclfoOJooDY0_QqHbciphQfkRAeZ7TbTgyxU_vc0B_Pp90pUV6Rib0Mhg14_PpCVmLSxUsHya-6d2aBrKwgT7zjwaUEPIiI-rJPShkTlsICKrjZMMNzRSm41X8Q" alt="The Fate of Ophelia" class="w-[56px] h-[56px] rounded-thumb object-cover shrink-0">
+              <div class="min-w-0 flex-1">
+                <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface truncate">The Fate of Ophelia</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary truncate">Taylor Swift</p>
+              </div>
+              <button type="button" aria-label="Reorder The Fate of Ophelia" class="w-8 h-8 flex items-center justify-center text-on-surface-tertiary">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"></path></svg>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Collapsed Previously Played -->
+        <div class="px-page-margin pt-xs">
+          <button type="button" class="w-full h-[44px] rounded-thumb bg-surface-selected/60 px-md flex items-center justify-between text-on-surface-secondary">
+            <span data-design-text-token="body-md" class="font-body text-body-md">Previously played · 2</span>
+            <svg class="w-5 h-5 text-on-surface-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6"></path>
+            </svg>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+
+</body></html>

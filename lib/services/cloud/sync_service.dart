@@ -19,8 +19,10 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../ui/settings/community_notice.dart';
 import '../library_service.dart';
 import 'auth_service.dart';
+import 'community_service.dart';
 import 'supabase_config.dart';
 
 enum SyncStatus { idle, syncing, error }
@@ -107,6 +109,11 @@ class SyncService extends GetxController {
       await _pushRows();
       status.value = SyncStatus.idle;
       lastError.value = null;
+      // Community recommendations: adopt this account's opt-out choice (the
+      // server row is the source of truth across devices), then tell a
+      // signed-in user once that their synced library now contributes.
+      await CommunityService.pullOptOut();
+      showCommunityNoticeIfDue();
     } catch (e) {
       status.value = SyncStatus.error;
       lastError.value = e.toString();

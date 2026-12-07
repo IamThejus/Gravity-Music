@@ -1,0 +1,232 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Gravity Music</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0F',
+        'surface-raised': '#15151B',
+        'surface-selected': '#1E1E26',
+        'on-surface': '#F5F5F7',
+        'on-surface-secondary': '#9A9AA5',
+        'on-surface-tertiary': '#82828D',
+        'icon-inactive': '#5C5C66',
+        'primary': '#FF6B5E',
+        'on-primary': '#0B0B0F',
+        'coral-container': '#410002',
+        'mint': '#5BE3B0',
+        'on-mint': '#0B0B0F',
+        'mint-container': '#003827',
+        'white-action': '#FFFFFF',
+        'on-white-action': '#0B0B0F',
+        'tint-violet': '#7C5CFF',
+        'tint-violet-bg': '#231B42',
+        'tint-amber': '#F59E0B',
+        'tint-amber-bg': '#3A280A',
+        'tint-teal': '#14B8A6',
+        'tint-teal-bg': '#0B2F2B',
+        'tint-crimson': '#EF4444',
+        'tint-crimson-bg': '#3B1414',
+        'tint-peach': '#FB923C',
+        'tint-peach-bg': '#3B2110',
+        'tint-rose': '#F43F5E',
+        'tint-rose-bg': '#3B121B',
+        'tint-sage': '#4ADE80',
+        'tint-sage-bg': '#133320',
+        'tint-saffron': '#EAB308',
+        'tint-saffron-bg': '#362B0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'thumb': '14px',
+        'card': '20px',
+        'hero': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'row-gap': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'lyrics': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'screen-title': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'player-title': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'lyrics-line': ['24px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'section-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'song-title': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'tile-title': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-caps': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-obsidian text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-obsidian pb-section" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="px-page-margin pt-lg pb-md flex items-center gap-md">
+      <a href="../library/Library.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Go back" class="w-[44px] h-[44px] rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] text-on-surface flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </a>
+      <h1 data-design-text-token="screen-title" class="font-title text-screen-title text-on-surface">Settings</h1>
+    </header>
+
+    <main class="px-page-margin flex flex-col gap-section mt-sm">
+
+      <!-- PLAYBACK -->
+      <section>
+        <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface-tertiary mb-row-gap px-xs">PLAYBACK</span>
+        <div class="rounded-card bg-surface-raised px-md py-xs flex flex-col">
+          <div class="flex items-center gap-row-gap py-md">
+            <div class="w-[36px] h-[36px] rounded-sm bg-surface-selected text-on-surface-secondary flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+              </svg>
+            </div>
+            <span data-design-text-token="song-title" class="font-body text-song-title text-on-surface flex-1">Streaming quality</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">High</span>
+          </div>
+
+          <div class="flex items-center gap-row-gap py-md">
+            <div class="w-[36px] h-[36px] rounded-sm bg-surface-selected text-on-surface-secondary flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="song-title" class="font-body text-song-title text-on-surface flex-1">Buffer</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">Standard</span>
+          </div>
+
+          <div class="flex items-center gap-row-gap py-md">
+            <div class="w-[36px] h-[36px] rounded-sm bg-surface-selected text-on-surface-secondary flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="song-title" class="font-body text-song-title text-on-surface flex-1">Equalizer</span>
+            <svg class="w-5 h-5 text-on-surface-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6"></path>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- PODCASTS -->
+      <section>
+        <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface-tertiary mb-row-gap px-xs">PODCASTS</span>
+        <div class="rounded-card bg-surface-raised px-md py-xs">
+          <div class="flex items-center gap-row-gap py-md">
+            <div class="w-[36px] h-[36px] rounded-sm bg-surface-selected text-on-surface-secondary flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <path d="M12 19v4M8 23h8"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="song-title" class="font-body text-song-title text-on-surface flex-1">Show Music / Podcasts switch</span>
+            <button data-component-id="toggle-standard" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="false" aria-label="Show Music / Podcasts switch" style="background-color: #2A2A33;" class="w-[52px] h-[32px] shrink-0 rounded-full p-[3px] flex items-center justify-start">
+              <span class="w-[26px] h-[26px] rounded-full bg-on-surface shadow-[0_2px_6px_rgba(0,0,0,0.35)]"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRIVACY -->
+      <section>
+        <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface-tertiary mb-row-gap px-xs">PRIVACY</span>
+        <div class="rounded-card bg-surface-raised px-md py-xs">
+          <div class="flex items-start gap-row-gap py-md">
+            <div class="w-[36px] h-[36px] rounded-sm bg-surface-selected text-primary flex items-center justify-center shrink-0 mt-[2px]">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface">Contribute to community recommendations</p>
+              <p data-design-text-token="body-md" id="privacy-desc" class="font-body text-body-md text-on-surface-secondary mt-xs">Only applies when you sign in to sync your library</p>
+            </div>
+            <button data-component-id="toggle-standard-on" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-labelledby="privacy-desc" class="w-[52px] h-[32px] shrink-0 rounded-full bg-primary p-[3px] flex items-center justify-end mt-[2px]">
+              <span class="w-[26px] h-[26px] rounded-full bg-on-surface shadow-[0_2px_6px_rgba(0,0,0,0.35)]"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section>
+        <span data-design-text-token="label-caps" class="block font-label text-label-caps uppercase text-on-surface-tertiary mb-row-gap px-xs">ABOUT</span>
+        <div class="rounded-card bg-surface-raised px-md py-xs flex flex-col">
+          <div class="flex items-center gap-row-gap py-md">
+            <div class="w-[36px] h-[36px] rounded-sm bg-surface-selected text-on-surface-secondary flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <path d="M7 10l5 5 5-5"></path>
+                <path d="M12 15V3"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="song-title" class="font-body text-song-title text-on-surface flex-1">Check for updates</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary tabular-nums">v2.4.0</span>
+          </div>
+
+          <div class="flex items-center gap-row-gap py-md">
+            <div class="w-[36px] h-[36px] rounded-sm bg-surface-selected text-on-surface-secondary flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="song-title" class="font-body text-song-title text-on-surface">Send feedback</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-secondary">Ideas, bugs, anything at all</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

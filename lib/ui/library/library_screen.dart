@@ -16,7 +16,7 @@ import '../../services/cloud/sync_service.dart';
 import '../../services/library_service.dart';
 import '../../services/thumb_util.dart';
 import '../app_theme.dart';
-import '../theme/glass.dart';
+import '../theme/motion.dart';
 import '../shell/responsive.dart';
 import '../ui_helpers.dart';
 import '../widgets/common_widgets.dart';
@@ -82,14 +82,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 AppSpacing.stackMd),
             child: Row(
               children: [
-                Expanded(child: Text('Library', style: AppText.heading(size: 32))),
-                GlassIconButton(
-                  icon: Icons.settings_rounded,
+                Expanded(
+                    child: Text('Library', style: AppText.heading(size: 32))),
+                RoundIconButton(
+                  icon: Icons.settings_outlined,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const SettingsScreen())),
                 ),
-                const SizedBox(width: 10),
-                GlassIconButton(
+                const SizedBox(width: 12),
+                RoundIconButton(
                   icon: Icons.add_rounded,
                   onTap: () => _createPlaylist(context),
                 ),
@@ -97,67 +98,117 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
           ),
         ),
-        // ── Quick-access rows ────────────────────────────────────────────
+        // ── Shortcut cards ──────────────────────────────────────────────
         SliverToBoxAdapter(
-          child: _LibraryRow(
-            icon: Icons.favorite_rounded,
-            iconColor: AppColors.accent,
-            title: 'Liked Songs',
-            subtitle: '${liked.length} songs',
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const LikedSongsScreen())),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: _LibraryRow(
-            icon: Icons.download_done_rounded,
-            iconColor: Colors.greenAccent,
-            title: 'Downloads',
-            subtitle: 'Saved for offline',
-            onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DownloadsScreen())),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 0,
+                AppSpacing.screenMargin, AppSpacing.rowGap),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ShortcutCard(
+                      icon: Icons.favorite_rounded,
+                      iconColor: AppColors.accent,
+                      chipColor: const Color(0xFF410002),
+                      title: 'Liked songs',
+                      subtitle: Text(
+                          '${liked.length} ${liked.length == 1 ? 'song' : 'songs'}',
+                          style: AppText.subtitle()),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const LikedSongsScreen())),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.rowGap),
+                  Expanded(
+                    child: _ShortcutCard(
+                      icon: Icons.download_rounded,
+                      iconColor: AppColors.mint,
+                      chipColor: AppColors.mintDim,
+                      title: 'Downloads',
+                      subtitle: Obx(() {
+                        final n =
+                            Get.find<DownloadController>().downloads.length;
+                        return Text(
+                            n == 0 ? 'Saved offline' : '$n saved offline',
+                            style: AppText.subtitle(color: AppColors.mint));
+                      }),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const DownloadsScreen())),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         // ── Cloud sync account (only when Supabase is configured) ────────
         const SliverToBoxAdapter(child: _AccountRow()),
         // ── Playlists grid ──────────────────────────────────────────────
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin,
-              AppSpacing.stackMd, AppSpacing.screenMargin, 0),
-          sliver: SliverToBoxAdapter(
-            child: SectionHeader(
-              title: 'Playlists',
-              action: GlassPillButton(
-                icon: Icons.add_rounded,
-                label: 'Import',
-                onTap: () => showImportPlaylistSheet(context),
-              ),
-            ),
-          ),
-        ),
         if (playlists.isEmpty && jobs.isEmpty)
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: EmptyState(
-                icon: Icons.queue_music_rounded,
-                title: 'No playlists yet',
-                message: 'Tap + to create your first playlist.',
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenMargin, 48, AppSpacing.screenMargin, 0),
+              child: Column(
+                children: [
+                  const EmptyState(
+                    icon: Icons.music_note_outlined,
+                    title: 'No playlists yet',
+                    message:
+                        'Create one or bring your playlists from other apps',
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: double.infinity,
+                    child: PrimaryButton(
+                      label: 'Create playlist',
+                      onTap: () => _createPlaylist(context),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.rowGap),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SecondaryButton(
+                      label: 'Import from Spotify, Apple Music or YouTube',
+                      onTap: () => showImportPlaylistSheet(context),
+                    ),
+                  ),
+                ],
               ),
             ),
           )
-        else
+        else ...[
           SliverPadding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.screenMargin),
+            padding: const EdgeInsets.only(top: AppSpacing.section - 8),
+            sliver: SliverToBoxAdapter(
+              child: SectionHeader(
+                title: 'Playlists',
+                action: _SmallPill(
+                  label: 'Import',
+                  onTap: () => showImportPlaylistSheet(context),
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
             sliver: Builder(builder: (context) {
               final cols = gridColumns(MediaQuery.sizeOf(context).width);
               return SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: cols,
-                  crossAxisSpacing: AppSpacing.gutter,
-                  mainAxisSpacing: AppSpacing.gutter,
-                  childAspectRatio: 0.78,
+                  crossAxisSpacing: AppSpacing.rowGap,
+                  mainAxisSpacing: AppSpacing.section - 8,
+                  // Square cover + 10 gap + two text lines (scaled).
+                  mainAxisExtent: (MediaQuery.sizeOf(context).width -
+                              AppSpacing.screenMargin * 2 -
+                              AppSpacing.rowGap * (cols - 1)) /
+                          cols +
+                      16 +
+                      44 * MediaQuery.textScalerOf(context).scale(1),
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (_, i) {
@@ -167,31 +218,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       return _ImportingTile(job: jobs[i]);
                     }
                     final pl = playlists[i - jobs.length];
-                    return Stack(
-                      children: [
-                        ArtCard(
-                          imageUrl:
-                              sizedThumb(pl.thumbnailUrl, ThumbnailSize.card),
-                          title: pl.name,
-                          subtitle: '${pl.tracks.length} songs',
-                          size: double.infinity,
-                          onTap: () async {
-                            await Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) =>
-                                    PlaylistDetailScreen(playlistId: pl.id)));
-                            _refresh();
-                          },
-                        ),
-                        // Small offline-download indicator over the cover's
-                        // top-right corner (purely informational).
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: IgnorePointer(
-                            child: _PlaylistDownloadBadge(playlistId: pl.id),
-                          ),
-                        ),
-                      ],
+                    return _PlaylistTile(
+                      playlist: pl,
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) =>
+                                PlaylistDetailScreen(playlistId: pl.id)));
+                        _refresh();
+                      },
                     );
                   },
                   childCount: jobs.length + playlists.length,
@@ -199,8 +233,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               );
             }),
           ),
-        SliverToBoxAdapter(
-            child: SizedBox(height: bottomDockInset(context))),
+        ],
+        SliverToBoxAdapter(child: SizedBox(height: bottomDockInset(context))),
       ],
     );
   }
@@ -260,7 +294,7 @@ class _ImportingTile extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   color: AppColors.card,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
@@ -320,67 +354,19 @@ class _ImportingTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.stackSm),
+            const SizedBox(height: 10),
             Text(prettyTitle(job.name),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.title(size: 14)),
+                style: AppText.trackTitle()),
+            const SizedBox(height: 2),
             Text(failed ? 'Import failed' : 'Importing…',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.subtitle(size: 12)),
+                style: AppText.subtitle(
+                    color: failed ? AppColors.accent : AppColors.mint)),
           ],
         ),
-      );
-    });
-  }
-}
-
-/// Small offline-download indicator shown on a playlist tile's cover.
-/// • downloading → a download arrow inside a circular progress ring (fraction
-///   of songs fetched); • fully downloaded → a small "downloaded" check.
-/// Nothing is shown when the playlist isn't downloaded at all.
-class _PlaylistDownloadBadge extends StatelessWidget {
-  final String playlistId;
-  const _PlaylistDownloadBadge({required this.playlistId});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Get.find<PlaylistDownloadController>();
-    return Obx(() {
-      final downloading = c.isDownloading(playlistId);
-      final downloaded = c.isDownloaded(playlistId);
-      if (!downloading && !downloaded) return const SizedBox.shrink();
-
-      return Container(
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.55),
-          shape: BoxShape.circle,
-        ),
-        child: downloading
-            ? Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      value: c.progressFor(playlistId) <= 0
-                          ? null
-                          : c.progressFor(playlistId),
-                      strokeWidth: 2,
-                      color: AppColors.accent,
-                      backgroundColor: Colors.white24,
-                    ),
-                  ),
-                  const Icon(Icons.arrow_downward_rounded,
-                      size: 11, color: Colors.white),
-                ],
-              )
-            : const Icon(Icons.download_done_rounded,
-                size: 15, color: Colors.greenAccent),
       );
     });
   }
@@ -417,7 +403,7 @@ class _PlaylistDownloadAction extends StatelessWidget {
       return IconButton(
         icon: Icon(
           downloaded ? Icons.download_done_rounded : Icons.download_rounded,
-          color: downloaded ? Colors.greenAccent : Colors.white,
+          color: downloaded ? AppColors.mint : Colors.white,
         ),
         onPressed: () {
           if (downloaded) {
@@ -443,16 +429,20 @@ class _PlaylistDownloadAction extends StatelessWidget {
   }
 }
 
-class _LibraryRow extends StatelessWidget {
+/// A half-width Library shortcut (Liked songs / Downloads): a tinted icon
+/// chip over a title and a one-line status.
+class _ShortcutCard extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
+  final Color chipColor;
   final String title;
-  final String subtitle;
+  final Widget subtitle;
   final VoidCallback onTap;
 
-  const _LibraryRow({
+  const _ShortcutCard({
     required this.icon,
     required this.iconColor,
+    required this.chipColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -460,44 +450,160 @@ class _LibraryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.screenMargin, vertical: 6),
-      child: GestureDetector(
-        onTap: () {
-          AppHaptics.light();
-          onTap();
-        },
-        child: GlassContainer(
-          radius: AppRadius.lg,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.16),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(icon, color: iconColor, size: 22),
+    return Pressable(
+      pressedScale: 0.97,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: chipColor,
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppText.title(size: 16)),
-                    Text(subtitle, style: AppText.subtitle(size: 13)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: AppColors.textTertiary),
-            ],
-          ),
+              child: Icon(icon, color: iconColor, size: 22),
+            ),
+            const SizedBox(height: 20),
+            Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.trackTitle()),
+            const SizedBox(height: 2),
+            DefaultTextStyle.merge(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: subtitle,
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// A quiet 36px text pill used as a section action ("Import").
+class _SmallPill extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _SmallPill({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceSelected,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Text(label, style: AppText.trackTitle(size: 14)),
+      ),
+    );
+  }
+}
+
+/// A playlist in the Library grid: a mosaic cover, its name, and either the
+/// song count or (in mint) its offline-download state.
+class _PlaylistTile extends StatelessWidget {
+  final LocalPlaylist playlist;
+  final VoidCallback onTap;
+  const _PlaylistTile({required this.playlist, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final dl = Get.find<PlaylistDownloadController>();
+    final count = playlist.tracks.length;
+    return Pressable(
+      pressedScale: 0.97,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: PlaylistMosaic(playlist: playlist),
+          ),
+          const SizedBox(height: 10),
+          Text(prettyTitle(playlist.name),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.trackTitle()),
+          const SizedBox(height: 2),
+          Obx(() {
+            if (dl.isDownloading(playlist.id)) {
+              final p = (dl.progressFor(playlist.id) * 100).round();
+              return Text('Downloading $p%',
+                  maxLines: 1, style: AppText.subtitle(color: AppColors.mint));
+            }
+            final songs = '$count ${count == 1 ? 'song' : 'songs'}';
+            return Text(
+                dl.isDownloaded(playlist.id) ? '$songs · offline' : songs,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.subtitle(
+                    color: dl.isDownloaded(playlist.id)
+                        ? AppColors.mint
+                        : AppColors.textSecondary));
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+/// A playlist cover: a 2×2 grid of its first four distinct artworks, or the
+/// first artwork alone when it has fewer than four.
+class PlaylistMosaic extends StatelessWidget {
+  final LocalPlaylist playlist;
+  final double radius;
+  const PlaylistMosaic(
+      {super.key, required this.playlist, this.radius = AppRadius.card});
+
+  @override
+  Widget build(BuildContext context) {
+    final arts = <String>[];
+    for (final t in playlist.tracks) {
+      final url = t.thumbnail;
+      if (url.isNotEmpty && !arts.contains(url)) arts.add(url);
+      if (arts.length == 4) break;
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: LayoutBuilder(builder: (context, c) {
+        if (arts.length < 4) {
+          return ArtImage(
+              url: sizedThumb(
+                  arts.isEmpty ? '' : arts.first, ThumbnailSize.card),
+              size: c.maxWidth,
+              radius: 0);
+        }
+        final half = (c.maxWidth - 2) / 2;
+        Widget cell(int i) => ArtImage(
+            url: sizedThumb(arts[i], ThumbnailSize.card),
+            size: half,
+            radius: 0);
+        return ColoredBox(
+          color: AppColors.canvas,
+          child: Column(
+            children: [
+              Row(children: [cell(0), const SizedBox(width: 2), cell(1)]),
+              const SizedBox(height: 2),
+              Row(children: [cell(2), const SizedBox(width: 2), cell(3)]),
+            ],
+          ),
+        );
+      }),
     );
   }
 }
@@ -561,44 +667,52 @@ class _AccountRowState extends State<_AccountRow> {
       }
 
       return Padding(
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.screenMargin, vertical: 6),
+        padding:
+            const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
         child: GestureDetector(
           onTap: () {
             AppHaptics.light();
             signedIn ? _showAccountSheet(context, sync) : _signIn(sync);
           },
-          child: GlassContainer(
-            radius: AppRadius.lg,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+            ),
             child: Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: AppColors.accent.withOpacity(0.16),
+                    color: AppColors.surfaceSelected,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Icon(
-                    signedIn ? Icons.cloud_done_rounded : Icons.cloud_rounded,
-                    color: AppColors.accent,
+                    signedIn ? Icons.cloud_done_outlined : Icons.cloud_outlined,
+                    color: AppColors.textPrimary,
                     size: 22,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title,
-                          style: AppText.title(size: 16),
+                          style: AppText.trackTitle(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
-                      Text(subtitle, style: AppText.subtitle(size: 13)),
+                      const SizedBox(height: 2),
+                      Text(subtitle,
+                          style: AppText.subtitle(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 if (status == SyncStatus.syncing)
                   const SizedBox(
                     width: 18,
@@ -607,7 +721,10 @@ class _AccountRowState extends State<_AccountRow> {
                         strokeWidth: 2, color: AppColors.accent),
                   )
                 else
-                  Icon(signedIn ? Icons.more_horiz_rounded : Icons.login_rounded,
+                  Icon(
+                      signedIn
+                          ? Icons.more_horiz_rounded
+                          : Icons.chevron_right_rounded,
                       color: AppColors.textTertiary),
               ],
             ),
@@ -634,7 +751,8 @@ class _AccountRowState extends State<_AccountRow> {
       context: context,
       backgroundColor: AppColors.card,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg))),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(AppRadius.lg))),
       builder: (_) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -670,8 +788,8 @@ class _AccountRowState extends State<_AccountRow> {
               },
             ),
             ListTile(
-              leading:
-                  const Icon(Icons.logout_rounded, color: AppColors.textSecondary),
+              leading: const Icon(Icons.logout_rounded,
+                  color: AppColors.textSecondary),
               title: Text('Sign out', style: AppText.title(size: 15)),
               onTap: () {
                 Navigator.pop(context);
@@ -764,8 +882,12 @@ class _LikedSongsScreenState extends State<LikedSongsScreen> {
             SliverAppBar(
               backgroundColor: AppColors.canvas,
               pinned: true,
-              leading: const AppBackButton(),
-              title: Text('Liked Songs', style: AppText.title(size: 18)),
+              leadingWidth: kAppBarLeadingWidth,
+              leading: const AppBarBackButton(),
+              title: Text('Liked songs', style: AppText.navTitle()),
+              // Icon edges land on the screen margin, mirroring the back button.
+              actionsPadding:
+                  const EdgeInsets.only(right: AppSpacing.screenMargin - 12),
               actions: [
                 if (liked.isNotEmpty)
                   PlaylistSortMenu(current: _sort, onSelected: _setSort),
@@ -869,8 +991,7 @@ Widget _likedRow(
       imageUrl: sizedThumb(t.thumbnail, ThumbnailSize.tile),
       title: t.title,
       subtitle: t.artist,
-      onTap: () => pc.playAllMedia(
-          tracks.map((x) => x.toMediaItem()).toList(),
+      onTap: () => pc.playAllMedia(tracks.map((x) => x.toMediaItem()).toList(),
           startIndex: index),
       onLongPress: () => showTrackActionsSheet(
         context,
@@ -951,128 +1072,140 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
       body: ScreenWithMiniPlayer(
         reserveSpace: true,
         child: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            backgroundColor: AppColors.canvas,
-            pinned: true,
-            expandedHeight: 300,
-            leading: const AppBackButton(),
-            actions: [
-              PlaylistSortMenu(current: _sort, onSelected: _setSort),
-              _PlaylistDownloadAction(playlist: pl),
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded,
-                    color: Colors.white),
-                onPressed: () {
-                  LibraryService.deletePlaylist(pl.id);
-                  Navigator.pop(context);
-                },
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenMargin, 72, AppSpacing.screenMargin, 12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    ArtImage(
-                        url: sizedThumb(pl.thumbnailUrl, ThumbnailSize.card),
-                        size: 140,
-                        radius: AppRadius.lg),
-                    const SizedBox(height: 12),
-                    // Flexible + maxLines keeps long imported playlist names
-                    // (which can run 3+ lines) from overflowing the header.
-                    Flexible(
-                      child: Text(pl.name,
-                          style: AppText.heading(size: 24),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                    Text('${pl.tracks.length} songs',
-                        style: AppText.subtitle(size: 13)),
-                  ],
+          slivers: [
+            SliverAppBar(
+              backgroundColor: AppColors.canvas,
+              pinned: true,
+              expandedHeight:
+                  300 + 80 * MediaQuery.textScalerOf(context).scale(1),
+              leadingWidth: kAppBarLeadingWidth,
+              leading: const AppBarBackButton(),
+              // Icon edges land on the screen margin, mirroring the back button.
+              actionsPadding:
+                  const EdgeInsets.only(right: AppSpacing.screenMargin - 12),
+              actions: [
+                PlaylistSortMenu(current: _sort, onSelected: _setSort),
+                _PlaylistDownloadAction(playlist: pl),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      color: Colors.white),
+                  onPressed: () {
+                    LibraryService.deletePlaylist(pl.id);
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
+              flexibleSpace: DetailHeaderSpace(
+                title: pl.name,
+                // Sort, download and delete: three 48px icon buttons.
+                actionsWidth: 3 * 48 + AppSpacing.screenMargin - 12,
+                background: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenMargin, 72, AppSpacing.screenMargin, 12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 180,
+                        height: 180,
+                        child:
+                            PlaylistMosaic(playlist: pl, radius: AppRadius.xl),
+                      ),
+                      const SizedBox(height: 20),
+                      // Flexible + maxLines keeps long imported playlist names
+                      // (which can run 3+ lines) from overflowing the header.
+                      Flexible(
+                        child: Text(pl.name,
+                            style: AppText.heading(size: 28),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                          '${pl.tracks.length} ${pl.tracks.length == 1 ? 'song' : 'songs'}',
+                          style: AppText.subtitle()),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          if (pl.tracks.isEmpty)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyState(
-                icon: Icons.playlist_add_rounded,
-                title: 'Empty playlist',
-                message: 'Add songs from the player’s “…” menu.',
-              ),
-            )
-          else ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 8,
-                    AppSpacing.screenMargin, AppSpacing.gutter),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: PrimaryButton(
-                        label: 'Play',
-                        icon: Icons.play_arrow_rounded,
-                        onTap: () => pc.playAllMedia(
-                            visible.map((t) => t.toMediaItem()).toList()),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.gutter),
-                    Expanded(
-                      child: SecondaryButton(
-                        label: 'Shuffle',
-                        icon: Icons.shuffle_rounded,
-                        onTap: () => pc.playShuffledMedia(
-                            visible.map((t) => t.toMediaItem()).toList()),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // `visible` is what the user sees; the stored order is only ever
-            // edited by drag-and-drop, which is offered in custom mode alone —
-            // reordering a date-sorted view would have no meaning to persist.
-            if (_sort == PlaylistSort.custom)
-              SliverReorderableList(
-                itemCount: visible.length,
-                onReorder: (oldIndex, newIndex) {
-                  LibraryService.reorderPlaylistTracks(
-                      pl.id, oldIndex, newIndex);
-                  setState(() {});
-                },
-                itemBuilder: (context, i) => _playlistRow(
-                  context,
-                  pc: pc,
-                  playlistId: pl.id,
-                  tracks: visible,
-                  index: i,
-                  reorderable: true,
-                  onChanged: () => setState(() {}),
+            if (pl.tracks.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyState(
+                  icon: Icons.playlist_add_rounded,
+                  title: 'Empty playlist',
+                  message: 'Add songs from the player’s “…” menu.',
                 ),
               )
-            else
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) => _playlistRow(
+            else ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 8,
+                      AppSpacing.screenMargin, AppSpacing.gutter),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: PrimaryButton(
+                          label: 'Play',
+                          icon: Icons.play_arrow_rounded,
+                          onTap: () => pc.playAllMedia(
+                              visible.map((t) => t.toMediaItem()).toList()),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.gutter),
+                      Expanded(
+                        child: SecondaryButton(
+                          label: 'Shuffle',
+                          icon: Icons.shuffle_rounded,
+                          onTap: () => pc.playShuffledMedia(
+                              visible.map((t) => t.toMediaItem()).toList()),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // `visible` is what the user sees; the stored order is only ever
+              // edited by drag-and-drop, which is offered in custom mode alone —
+              // reordering a date-sorted view would have no meaning to persist.
+              if (_sort == PlaylistSort.custom)
+                SliverReorderableList(
+                  itemCount: visible.length,
+                  onReorder: (oldIndex, newIndex) {
+                    LibraryService.reorderPlaylistTracks(
+                        pl.id, oldIndex, newIndex);
+                    setState(() {});
+                  },
+                  itemBuilder: (context, i) => _playlistRow(
                     context,
                     pc: pc,
                     playlistId: pl.id,
                     tracks: visible,
                     index: i,
-                    reorderable: false,
+                    reorderable: true,
                     onChanged: () => setState(() {}),
                   ),
-                  childCount: visible.length,
+                )
+              else
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => _playlistRow(
+                      context,
+                      pc: pc,
+                      playlistId: pl.id,
+                      tracks: visible,
+                      index: i,
+                      reorderable: false,
+                      onChanged: () => setState(() {}),
+                    ),
+                    childCount: visible.length,
+                  ),
                 ),
-              ),
+            ],
           ],
-        ],
         ),
       ),
     );
@@ -1139,8 +1272,7 @@ Widget _playlistRow(
             ),
         ],
       ),
-      onTap: () => pc.playAllMedia(
-          tracks.map((x) => x.toMediaItem()).toList(),
+      onTap: () => pc.playAllMedia(tracks.map((x) => x.toMediaItem()).toList(),
           startIndex: index),
     ),
   );
@@ -1168,8 +1300,12 @@ class DownloadsScreen extends StatelessWidget {
               SliverAppBar(
                 backgroundColor: AppColors.canvas,
                 pinned: true,
-                leading: const AppBackButton(),
-                title: Text('Downloads', style: AppText.title(size: 18)),
+                leadingWidth: kAppBarLeadingWidth,
+                leading: const AppBarBackButton(),
+                title: Text('Downloads', style: AppText.navTitle()),
+                // Icon edges land on the screen margin, mirroring the back button.
+                actionsPadding:
+                    const EdgeInsets.only(right: AppSpacing.screenMargin - 12),
                 actions: [
                   if (downloads.isNotEmpty)
                     IconButton(
@@ -1193,9 +1329,8 @@ class DownloadsScreen extends StatelessWidget {
                           child: PrimaryButton(
                             label: 'Play',
                             icon: Icons.play_arrow_rounded,
-                            onTap: () => pc.playAllMedia(downloads
-                                .map((t) => t.toMediaItem())
-                                .toList()),
+                            onTap: () => pc.playAllMedia(
+                                downloads.map((t) => t.toMediaItem()).toList()),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.gutter),
@@ -1203,9 +1338,8 @@ class DownloadsScreen extends StatelessWidget {
                           child: SecondaryButton(
                             label: 'Shuffle',
                             icon: Icons.shuffle_rounded,
-                            onTap: () => pc.playShuffledMedia(downloads
-                                .map((t) => t.toMediaItem())
-                                .toList()),
+                            onTap: () => pc.playShuffledMedia(
+                                downloads.map((t) => t.toMediaItem()).toList()),
                           ),
                         ),
                       ],
@@ -1242,8 +1376,7 @@ class DownloadsScreen extends StatelessWidget {
                                 icon: const Icon(Icons.close_rounded,
                                     color: AppColors.textTertiary),
                                 tooltip: 'Cancel download',
-                                onPressed: () =>
-                                    dc.cancelDownload(t.videoId),
+                                onPressed: () => dc.cancelDownload(t.videoId),
                               ),
                             ],
                           ),

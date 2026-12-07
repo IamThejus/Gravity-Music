@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lyrics — Gravity Music</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0F',
+        'surface-raised': '#15151B',
+        'surface-selected': '#1E1E26',
+        'on-surface': '#F5F5F7',
+        'on-surface-secondary': '#9A9AA5',
+        'on-surface-tertiary': '#82828D',
+        'icon-inactive': '#5C5C66',
+        'primary': '#FF6B5E',
+        'on-primary': '#0B0B0F',
+        'coral-container': '#410002',
+        'mint': '#5BE3B0',
+        'on-mint': '#0B0B0F',
+        'mint-container': '#003827',
+        'white-action': '#FFFFFF',
+        'on-white-action': '#0B0B0F',
+        'tint-violet': '#7C5CFF',
+        'tint-violet-bg': '#231B42',
+        'tint-amber': '#F59E0B',
+        'tint-amber-bg': '#3A280A',
+        'tint-teal': '#14B8A6',
+        'tint-teal-bg': '#0B2F2B',
+        'tint-crimson': '#EF4444',
+        'tint-crimson-bg': '#3B1414',
+        'tint-peach': '#FB923C',
+        'tint-peach-bg': '#3B2110',
+        'tint-rose': '#F43F5E',
+        'tint-rose-bg': '#3B121B',
+        'tint-sage': '#4ADE80',
+        'tint-sage-bg': '#133320',
+        'tint-saffron': '#EAB308',
+        'tint-saffron-bg': '#362B0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'thumb': '14px',
+        'card': '20px',
+        'hero': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'row-gap': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'lyrics': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'screen-title': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'player-title': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'lyrics-line': ['24px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'section-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'song-title': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'tile-title': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-caps': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-obsidian text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-obsidian overflow-hidden flex flex-col justify-between px-page-margin pt-lg pb-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Blurred album art (60px) at 25% over obsidian -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 opacity-25">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrA84OCdljb33rk8xCZY7vAyGZ7HVFO1ZiszdOVHmGZ02VqtNJIj9gKtNmj67YF-oLX0SzDg2L1AP3gCZlLfytOu9SFkOAX18YssEOyeO3zWYsIrRzpscd5eGeTXXeOra_7l4fEBCFC-KNrTxNel4MYURdBg-ECQM-LVQcS4IkujBoOz6u9oXvUsULqZIaqMlxLzbIOmL1NxHk_GcQsDO89xIDNW-2D63gp4qZfsESrzGRrWGmrx_ncVpYg" alt class="w-full h-full object-cover scale-125 blur-[60px]">
+    </div>
+
+    <!-- Top Bar -->
+    <header class="relative z-10 flex items-center justify-between">
+      <span data-design-text-token="label-caps" class="font-label text-label-caps uppercase text-on-surface/90">LYRICS</span>
+      <a href="../now-playing/NowPlaying.html" aria-label="Close lyrics" class="w-[44px] h-[44px] rounded-full bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] text-on-surface flex items-center justify-center">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"></path>
+        </svg>
+      </a>
+    </header>
+
+    <!-- Synced Lyrics (current line ~35% from top) -->
+    <main class="relative z-10 flex-1 flex flex-col justify-start pt-[112px] gap-lg">
+      <p data-design-text-token="lyrics-line" class="font-lyrics text-lyrics-line text-on-surface/40">
+        I was running late again
+      </p>
+      <p data-design-text-token="lyrics-line" class="font-lyrics text-lyrics-line text-on-surface">
+        You lost your earrings in her bed
+      </p>
+      <p data-design-text-token="lyrics-line" class="font-lyrics text-lyrics-line text-on-surface/55">
+        You couldn&#39;t tell her that you lost them
+      </p>
+      <p data-design-text-token="lyrics-line" class="font-lyrics text-lyrics-line text-on-surface/55">
+        &#39;Cause you&#39;re scared and you&#39;re not talking
+      </p>
+      <p data-design-text-token="lyrics-line" class="font-lyrics text-lyrics-line text-on-surface/55">
+        And I don&#39;t know what else to say
+      </p>
+    </main>
+
+    <!-- Slim Glass Control Bar -->
+    <footer class="relative z-10 h-[64px] rounded-card bg-surface-raised/70 backdrop-blur-[30px] border border-white/[0.06] px-md flex items-center justify-between gap-md shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between mb-sm">
+          <span data-design-text-token="tile-title" class="font-body text-tile-title text-on-surface truncate">Earrings · Malcolm Todd</span>
+          <span data-design-text-token="caption-sm" class="font-caption text-caption-sm text-on-surface-secondary tabular-nums ml-sm">0:49</span>
+        </div>
+        <div class="w-full h-[3px] rounded-full bg-white/15 overflow-hidden">
+          <div class="h-full w-[32%] bg-primary rounded-full"></div>
+        </div>
+      </div>
+      <button type="button" aria-label="Pause" class="w-[40px] h-[40px] rounded-full bg-white-action text-on-white-action flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6.5" y="5" width="4" height="14" rx="1.5"></rect>
+          <rect x="13.5" y="5" width="4" height="14" rx="1.5"></rect>
+        </svg>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

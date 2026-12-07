@@ -9,6 +9,12 @@
 // Public surface is unchanged: `getRecommendations(videoId)` still returns a
 // RecommendedTrack list, so PlayerController.playWithRecommendations and the
 // AutoplayOrchestrator are untouched.
+//
+// Community picks ("goes well together" — songs Gravity listeners keep in the
+// same playlists, see CommunityService) are blended into that list. They come
+// from a separate, cached source and only ever ADD to the radio queue; when
+// there are none, the result is exactly the radio list as before.
+import 'cloud/community_service.dart';
 import 'taste_profile.dart';
 import 'thumb_util.dart';
 import 'yt_music_service.dart';
@@ -37,6 +43,40 @@ List<RecommendedTrack> rerankByTaste(
   // radio order without relying on sort stability.
   indexed.sort((a, b) => a.key.compareTo(b.key));
   return indexed.map((e) => e.track).toList();
+}
+
+/// Inserts [community] picks into [radio] at every [every]-th position
+/// (positions every-1, 2*every-1, …), at most [max] of them, skipping any
+/// already present. Radio order is otherwise preserved, so the community
+/// share is a seasoning, not a replacement. With no radio results the
+/// community picks are returned on their own.
+List<RecommendedTrack> blendCommunity(
+  List<RecommendedTrack> radio,
+  List<RecommendedTrack> community, {
+  int every = 4,
+  int max = 6,
+}) {
+  final seen = {for (final t in radio) t.videoId};
+  final picks = <RecommendedTrack>[];
+  for (final t in community) {
+    if (picks.length >= max) break;
+    if (t.videoId.isEmpty || !seen.add(t.videoId)) continue;
+    picks.add(t);
+  }
+  if (picks.isEmpty) return radio;
+  if (radio.isEmpty) return picks;
+
+  final out = <RecommendedTrack>[];
+  var next = 0;
+  for (final t in radio) {
+    if (next < picks.length && (out.length + 1) % every == 0) {
+      out.add(picks[next++]);
+    }
+    out.add(t);
+  }
+  // Radio ran out before every pick found a slot: append the rest.
+  out.addAll(picks.skip(next));
+  return out;
 }
 
 class RecommendedTrack {
@@ -98,6 +138,12 @@ class RecommendationService {
     }
 
     // 2. Resolve on-device: the YouTube Music radio queue for this seed.
+    //    Community picks are fetched in parallel; they're cached for days and
+    //    only requested for songs known to have any, so this rarely costs a
+    //    network call — and a failure there just means no community picks.
+    final communityFuture = CommunityService.related(videoId)
+        .timeout(const Duration(seconds: 4), onTimeout: () => const [])
+        .catchError((_) => const <RecommendedTrack>[]);
     try {
       final songs = await YtMusicService.radio(videoId);
       final tracks = songs
@@ -109,11 +155,14 @@ class RecommendationService {
       // Personalize: reorder by the user's taste (no-op on cold start).
       final profile = TasteProfile.current();
       final ranked = rerankByTaste(tracks, profile, recentlyPlayedVideoIds());
+      final blended = blendCommunity(ranked, await communityFuture);
 
-      _cache[videoId] = (tracks: ranked, ts: DateTime.now());
-      return ranked;
+      _cache[videoId] = (tracks: blended, ts: DateTime.now());
+      return blended;
     } catch (_) {
-      return [];
+      // Radio failed (offline, YouTube hiccup): community picks, if any, are
+      // still better than an empty "up next". Not cached, so radio is retried.
+      return blendCommunity(const [], await communityFuture);
     }
   }
 

@@ -33,12 +33,8 @@ android {
     ndkVersion = "28.2.13676358"
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
@@ -65,6 +61,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Opt-in side-by-side install: `$env:GM_SIDE_BY_SIDE='1'; flutter run`
+            // installs the debug build as com.iamthejus.gravitymusic.debug, next
+            // to a release-signed install instead of failing with
+            // INSTALL_FAILED_UPDATE_INCOMPATIBLE (which would force an uninstall
+            // that wipes the user's library). Off by default because Google
+            // sign-in is registered for the real package name only.
+            if (providers.environmentVariable("GM_SIDE_BY_SIDE").orNull == "1") {
+                applicationIdSuffix = ".debug"
+            }
+        }
         release {
             // Stable release key when configured; debug fallback otherwise
             // (keeps the app buildable for contributors without the keystore).
@@ -74,6 +81,13 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// `android { kotlinOptions {} }` is an error from Kotlin Gradle Plugin 2.2 on.
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 

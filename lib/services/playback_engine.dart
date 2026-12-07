@@ -6,9 +6,7 @@
 // is the "what is the player doing right now and how do I drive it"
 // boundary; the handler is the "audio_service contract + queue" boundary.
 //
-// Cross-class wiring uses two callbacks supplied at construction:
-//   - shouldCacheSongs(): runtime check for the user's cache preference,
-//     used by createSource() to choose LockCachingAudioSource vs plain URI.
+// Cross-class wiring uses one callback supplied at construction:
 //   - onTrackEnded(): fired when the engine detects the current source is
 //     within 200ms of its duration during active playback. The handler
 //     reacts by either looping or advancing the queue.
@@ -70,22 +68,29 @@ const _legalTransitions = <PlaybackPhase, Set<PlaybackPhase>>{
   },
 };
 
+/// How far ahead Android's ExoPlayer reads. Fixed when the AudioPlayer is
+/// built (just_audio takes its load control as a constructor argument), so a
+/// change applies from the next app start.
+enum BufferSize {
+  /// 20–30s ahead: little data lost on a skip. The long-standing default.
+  standard,
+
+  /// 60–120s ahead: rides out longer dropouts on patchy mobile networks, at
+  /// the cost of more discarded data per skip.
+  large;
+
+  static BufferSize fromPref(Object? v) =>
+      v == large.name ? large : standard;
+}
+
 class PlaybackEngine {
   PlaybackEngine({
-    required this.getCacheDir,
-    required this.shouldCacheSongs,
     required this.onTrackEnded,
+    this.bufferSize = BufferSize.standard,
   });
 
-  /// Closure so the engine doesn't need to wait for the temp directory at
-  /// construction. The handler computes it asynchronously and the engine
-  /// reads it lazily (only `createSource()` actually dereferences it).
-  final String Function() getCacheDir;
-
-  /// Runtime check for the user's "cache songs" preference. Read on every
-  /// `createSource()` call so a toggle takes effect for the next track
-  /// without restarting the engine.
-  final bool Function() shouldCacheSongs;
+  /// Android read-ahead window. See [BufferSize].
+  final BufferSize bufferSize;
 
   /// Fired when the current source reaches within 200ms of its duration
   /// during active playback. The engine has already transitioned phase to
@@ -104,10 +109,6 @@ class PlaybackEngine {
   /// audio. Kept derived (not a separate boolean) so it can't drift.
   bool get isSongLoading =>
       _phase == PlaybackPhase.loading || _phase == PlaybackPhase.buffering;
-
-  /// Whether the currently-loaded source is a LockCachingAudioSource.
-  /// Used by call sites that need to know if the disk cache is engaged.
-  bool isPlayingUsingLockCachingSource = false;
 
   /// When on, per-track gain is applied from the loudnessDb in
   /// HMStreamingData so tracks render at similar levels. Mutate only via
@@ -163,16 +164,24 @@ class PlaybackEngine {
       audioPipeline: androidEqualizer == null
           ? null
           : AudioPipeline(androidAudioEffects: [androidEqualizer]),
-      audioLoadConfiguration: const AudioLoadConfiguration(
+      audioLoadConfiguration: AudioLoadConfiguration(
         androidLoadControl: AndroidLoadControl(
-          // Reduced from 120s → 30s. Saves ~2MB per skip vs old behaviour.
-          // bufferForPlaybackDuration kept at original 50ms — critical for
-          // LockCachingAudioSource compatibility (higher values cause a
-          // position/duration race that triggers infinite song-skip loops).
-          minBufferDuration: Duration(seconds: 20),
-          maxBufferDuration: Duration(seconds: 30),
-          bufferForPlaybackDuration: Duration(milliseconds: 50),
-          bufferForPlaybackAfterRebufferDuration: Duration(seconds: 2),
+          // Standard: reduced from 120s → 30s, saving ~2MB per skip vs the
+          // old behaviour. Large restores a long window for flaky networks
+          // (user setting; see BufferSize).
+          // bufferForPlaybackDuration kept at the original 50ms in BOTH
+          // modes. It was tuned together with the end-of-track detection
+          // below (higher values once caused a position/duration race and
+          // infinite song-skip loops), so only change it with on-device
+          // testing. Only the read-ahead window varies.
+          minBufferDuration: bufferSize == BufferSize.large
+              ? const Duration(seconds: 60)
+              : const Duration(seconds: 20),
+          maxBufferDuration: bufferSize == BufferSize.large
+              ? const Duration(seconds: 120)
+              : const Duration(seconds: 30),
+          bufferForPlaybackDuration: const Duration(milliseconds: 50),
+          bufferForPlaybackAfterRebufferDuration: const Duration(seconds: 2),
         ),
       ),
     );
@@ -235,29 +244,15 @@ class PlaybackEngine {
     _phase = next;
   }
 
-  /// Build an AudioSource for the given MediaItem. Uses
-  /// LockCachingAudioSource (transparent disk cache) when the user's cache
-  /// preference is on; falls back to a plain URI source otherwise. Also
-  /// updates `isPlayingUsingLockCachingSource` as a side effect.
+  /// Build an AudioSource for the given MediaItem: a local file for
+  /// downloads (played straight off disk, no network), otherwise the stream
+  /// URL. Read-ahead buffering is the player's own (see [BufferSize]).
   AudioSource createSource(MediaItem item) {
     final url = item.extras!['url'] as String;
-    // Locally-downloaded file → play straight off disk, no caching layer and
-    // no network. (LockCachingAudioSource is for caching *remote* streams, so
-    // it must not be used for an already-local file.)
     if (url.startsWith('file://')) {
-      isPlayingUsingLockCachingSource = false;
       return AudioSource.uri(
           Uri.file(url.replaceFirst('file://', '')), tag: item);
     }
-    if (shouldCacheSongs() && url.startsWith('http')) {
-      isPlayingUsingLockCachingSource = true;
-      return LockCachingAudioSource(
-        Uri.parse(url),
-        cacheFile: File('${getCacheDir()}/cachedSongs/${item.id}.mp3'),
-        tag: item,
-      );
-    }
-    isPlayingUsingLockCachingSource = false;
     return AudioSource.uri(Uri.parse(url), tag: item);
   }
 

@@ -105,7 +105,11 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          # Gradle must RUN on 21: AGP 9.3's release lint (lintVitalAnalyzeRelease)
+          # calls List.removeLast(), a Java 21 API, and crashes with
+          # NoSuchMethodError on 17. The app still targets 17 bytecode
+          # (compileOptions/jvmTarget in android/app/build.gradle.kts).
+          java-version: '21'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2

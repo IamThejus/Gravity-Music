@@ -1,1 +1,10 @@
-{}
+{
+  "id": "2026-12-18-test",
+  "type": "issue",
+  "title": "Test: some songs aren't playing",
+  "message": "This is a test message. We know about the problem and are working on a fix.",
+  "notify": true,
+  "updated": "2026-12-18T00:45:00+05:30",
+  "until": "2026-12-18",
+  "minVersion": "3.0.0"
+}

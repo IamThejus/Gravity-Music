@@ -24,6 +24,10 @@ class BatteryOptimization {
   static const _channel = MethodChannel('com.saragama/battery');
   static const _prefKey = 'batteryOptPrompted';
 
+  /// Whether this install has been through the prompt (or never needs it).
+  static bool get wasPrompted =>
+      !Platform.isAndroid || Hive.box('AppPrefs').get(_prefKey) == true;
+
   /// Show the in-app rationale once per install (Android only), then the
   /// system exemption dialog if the user accepts. No-op if already exempt,
   /// already asked, or off-Android.
@@ -78,7 +82,7 @@ class BatteryOptimization {
             const SizedBox(height: 10),
             Text(
               'Android can pause background apps to save power, which '
-              'interrupts streaming when your screen is off. Allow SaraGama '
+              'interrupts streaming when your screen is off. Allow Gravity '
               'to ignore battery optimization so playback never stops.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(

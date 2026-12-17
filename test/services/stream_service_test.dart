@@ -131,6 +131,18 @@ void main() {
     expect(r.audioFormats!.single.itag, 251);
   });
 
+  test('the steps are recorded for reports, without IDs or links', () async {
+    final yt = _FakeYouTube(blocked: {'cached'});
+    final r = await StreamProvider.fetch('secretVideo',
+        visitorData: 'cached', client: yt.client);
+    final steps = (r.hmStreamingData['trace'] as List).join(' | ');
+    expect(steps, contains('403'));
+    expect(steps, contains('new session'));
+    expect(steps, isNot(contains('secretVideo')));
+    expect(steps, isNot(contains('http')));
+    expect(steps, isNot(contains('cached')));
+  });
+
   test('a bot-checked session is replaced', () async {
     final yt = _FakeYouTube(botChecked: {'cached'});
     final r = await StreamProvider.fetch('v',
@@ -168,6 +180,12 @@ void main() {
     expect(r.playable, isFalse);
     expect(r.lastStatus, 'UNPLAYABLE');
     expect(yt.sessions, 0);
+  });
+
+  test('downloads ask for a range, or YouTube slows them to a crawl', () {
+    final r = audioDownloadRequest('https://x.googlevideo.com/a?b=1');
+    expect(r.headers['Range'], 'bytes=0-');
+    expect(r.url.toString(), 'https://x.googlevideo.com/a?b=1');
   });
 
   test('resolved entries are marked verified for the URL cache', () async {

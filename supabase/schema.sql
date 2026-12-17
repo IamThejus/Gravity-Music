@@ -105,6 +105,14 @@ begin
   end if;
 end $$;
 
+-- Recent app activity, only when the user leaves that switch on (steps such as
+-- "Opened Search", never song names or searches). Plain text, about 5 KB at
+-- most; emptied after 30 days by the `feedback-logs-cleanup` job at the end of
+-- this file. The size limit matches ActivityLog.maxExportLength in the app.
+alter table public.feedback
+  add column if not exists logs text
+  constraint feedback_logs_size check (length(logs) <= 8192);
+
 create index if not exists feedback_created_at_idx
   on public.feedback (created_at desc);
 
@@ -426,3 +434,9 @@ create extension if not exists pg_cron with schema pg_catalog;
 -- re-running this file never stacks duplicate jobs.
 select cron.schedule('community-refresh', '30 21 * * *',
                      'select community.refresh()');
+
+-- The message is kept; only the attached activity goes.
+select cron.schedule('feedback-logs-cleanup', '0 22 * * *', $$
+  update public.feedback set logs = null
+   where logs is not null and created_at < now() - interval '30 days'
+$$);

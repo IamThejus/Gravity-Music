@@ -1,96 +1,137 @@
 // ui/update/update_dialog.dart
 //
-// Material 3 "Update available" dialog, themed to Gravity's dark palette.
-// Binds to UpdateController for live download progress. Actions: Skip this
-// version / Later / Update Now — the last becomes a progress bar + Cancel while
-// downloading, and a "grant permission" prompt if the OS blocks the install.
+// The "Update available" sheet. Binds to UpdateController for live download
+// progress. Notes come from the GitHub release body (models/release_notes.dart).
+// A release marked `<!-- important -->` leads with what it fixes and can't be
+// skipped.
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/update_controller.dart';
 import '../../models/github_release.dart';
+import '../../models/release_notes.dart';
+import '../../services/notification_service.dart';
 import '../app_theme.dart';
+import '../widgets/app_sheet.dart';
 
-/// Shows the update dialog for [rel]. Barrier-dismissible; closing resets the
-/// controller's transient download state.
+/// Shows the update sheet for [rel]. Closing it resets the controller's
+/// transient download state.
 void showUpdateDialog(GitHubRelease rel) {
-  Get.dialog(_UpdateDialog(release: rel), barrierColor: Colors.black54)
+  NotificationService.markSeen(updateVersion: rel.version);
+  showAppSheet(UpdateSheet(release: rel))
       .whenComplete(() => UpdateController.to.resetPhase());
 }
 
-class _UpdateDialog extends StatelessWidget {
+/// Public only so widget tests can pump it; use [showUpdateDialog].
+class UpdateSheet extends StatelessWidget {
   final GitHubRelease release;
-  const _UpdateDialog({required this.release});
+  const UpdateSheet({super.key, required this.release});
 
   @override
   Widget build(BuildContext context) {
-    final c = UpdateController.to;
-    return Dialog(
-      backgroundColor: AppColors.card,
-      surfaceTintColor: Colors.transparent,
-      shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.accent.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: const Icon(Icons.system_update_rounded,
-                        color: AppColors.accent),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Update available',
-                            style: AppText.heading(size: 20)),
-                        const SizedBox(height: 2),
-                        Text('Gravity Music ${release.version} is available.',
-                            style: AppText.subtitle(size: 13)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _VersionRow(current: c.currentVersion.value, latest: release.version),
-              if (release.publishedAt != null) ...[
-                const SizedBox(height: 6),
-                Text('Released ${_fmtDate(release.publishedAt!)}',
-                    style: AppText.caption()),
-              ],
-              const SizedBox(height: 18),
-              Text("What's new", style: AppText.title(size: 15)),
-              const SizedBox(height: 8),
-              _Notes(body: release.body),
-              const SizedBox(height: 12),
-              // Live progress / errors / actions (the footer wraps its own Obx).
-              _Footer(c: c, release: release),
-            ],
+    final notes = release.notes;
+    final important = release.isImportant;
+    // An important release opens with its first note as the headline.
+    final headline = important && notes.isNotEmpty && notes.first.title != null
+        ? notes.first
+        : null;
+    final rest = headline == null ? notes : notes.skip(1).toList();
+
+    return AppSheet(children: [
+      if (important)
+        ..._importantHeader(headline)
+      else
+        ..._header(UpdateController.to.currentVersion.value),
+      if (rest.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text("What's new", style: AppText.title(size: 16)),
+        const SizedBox(height: 14),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final n in rest) _Note(n)],
+            ),
           ),
         ),
-      ),
-    );
+      ],
+      const SizedBox(height: 16),
+      _Footer(release: release),
+    ]);
   }
 
-  static String _fmtDate(DateTime d) {
+  List<Widget> _header(String current) => [
+        Row(children: [
+          const IconChip(Icons.music_note_rounded,
+              color: AppColors.accent, size: 48),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Update available', style: AppText.heading(size: 22)),
+                const SizedBox(height: 2),
+                Text(_facts(), style: AppText.caption()),
+              ],
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSelected,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (current.isNotEmpty) ...[
+                Text(current,
+                    style: AppText.caption(color: AppColors.textSecondary)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10),
+                  child: Icon(Icons.arrow_forward_rounded,
+                      size: 14, color: AppColors.textTertiary),
+                ),
+              ],
+              Text(release.version,
+                  style: AppText.caption(color: AppColors.accent)
+                      .copyWith(fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        ),
+      ];
+
+  List<Widget> _importantHeader(ReleaseNote? headline) => [
+        Text('IMPORTANT UPDATE', style: AppText.label(color: AppColors.accent)),
+        const SizedBox(height: 8),
+        Text(headline?.title ?? 'Please update Gravity',
+            style: AppText.heading(size: 22)),
+        const SizedBox(height: 8),
+        for (final l in headline?.lines ?? const <NoteLine>[])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(l.text, style: AppText.subtitle()),
+          ),
+        const SizedBox(height: 8),
+        Text(_facts(), style: AppText.caption()),
+      ];
+
+  /// "Version 3.0.2 · 64 MB · 18 Dec 2026", leaving out what isn't known.
+  String _facts() {
+    final size = release.apkAsset?.size ?? 0;
+    return [
+      'Version ${release.version}',
+      if (size > 0) '${_mb(size)} MB',
+      if (release.publishedAt != null) _date(release.publishedAt!),
+    ].join(' · ');
+  }
+
+  static String _date(DateTime d) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
     ];
     final local = d.toLocal();
@@ -98,193 +139,193 @@ class _UpdateDialog extends StatelessWidget {
   }
 }
 
-class _VersionRow extends StatelessWidget {
-  final String current;
-  final String latest;
-  const _VersionRow({required this.current, required this.latest});
+int _mb(num bytes) => (bytes / (1024 * 1024)).round();
+
+class _Note extends StatelessWidget {
+  final ReleaseNote note;
+  const _Note(this.note);
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _chip(current.isEmpty ? '—' : current, muted: true),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Icon(Icons.arrow_forward_rounded,
-              size: 16, color: AppColors.textTertiary),
-        ),
-        _chip(latest, muted: false),
+        if (note.title != null) ...[
+          Text(note.title!, style: AppText.title(size: 15)),
+          const SizedBox(height: 4),
+        ],
+        for (final l in note.lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: l.bullet && note.lines.length > 1
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8, right: 10),
+                        child: Container(
+                          width: 4,
+                          height: 4,
+                          decoration: const BoxDecoration(
+                              color: AppColors.textTertiary,
+                              shape: BoxShape.circle),
+                        ),
+                      ),
+                      Expanded(child: Text(l.text, style: AppText.subtitle())),
+                    ],
+                  )
+                : Text(l.text, style: AppText.subtitle()),
+          ),
       ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: note.title == null
+          ? body
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconChip(_icon(note.title!), size: 36),
+                const SizedBox(width: 16),
+                Expanded(child: body),
+              ],
+            ),
     );
   }
 
-  Widget _chip(String text, {required bool muted}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: muted
-              ? AppColors.glassFill
-              : AppColors.accent.withOpacity(0.18),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(
-              color: muted ? AppColors.glassBorder : AppColors.accent),
-        ),
-        child: Text(text,
-            style: AppText.caption(
-                color: muted ? AppColors.textSecondary : AppColors.accent)),
-      );
-}
-
-class _Notes extends StatelessWidget {
-  final String body;
-  const _Notes({required this.body});
-
-  @override
-  Widget build(BuildContext context) {
-    final text = body.isEmpty ? 'No release notes provided.' : body;
-    return Container(
-      constraints: const BoxConstraints(maxHeight: 220),
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.canvas,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.glassBorder),
-      ),
-      child: Scrollbar(
-        child: SingleChildScrollView(
-          child: Text(text,
-              style: AppText.subtitle(size: 13).copyWith(height: 1.5)),
-        ),
-      ),
-    );
+  static IconData _icon(String title) {
+    final t = title.toLowerCase();
+    bool has(List<String> words) => words.any(t.contains);
+    if (has(['download', 'offline'])) return Icons.download_rounded;
+    if (has(['message', 'notif'])) return Icons.notifications_none_rounded;
+    if (has(['report', 'feedback', 'bug'])) return Icons.flag_outlined;
+    if (has(['privacy', 'security'])) return Icons.shield_outlined;
+    if (has(['design', 'look', 'theme'])) return Icons.palette_outlined;
+    if (has(['home', 'library', 'playlist'])) {
+      return Icons.library_music_outlined;
+    }
+    if (has(['play', 'song', 'audio', 'music', 'sound'])) {
+      return Icons.play_arrow_rounded;
+    }
+    return Icons.auto_awesome_outlined;
   }
 }
 
 class _Footer extends StatelessWidget {
-  final UpdateController c;
   final GitHubRelease release;
-  const _Footer({required this.c, required this.release});
+  const _Footer({required this.release});
 
   @override
   Widget build(BuildContext context) {
-    // Obx here (not around the widget construction) so the reactive reads of
-    // phase/progress/errorMessage happen INSIDE the observer's builder.
-    return Obx(() => _content(context));
-  }
+    final c = UpdateController.to;
+    // Not Get.back(): that closes an open snackbar instead of the sheet.
+    void close() => Navigator.of(context).pop();
 
-  Widget _content(BuildContext context) {
-    switch (c.phase.value) {
-      case UpdatePhase.downloading:
-        final pct = (c.progress.value * 100).clamp(0, 100).toStringAsFixed(0);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Downloading…', style: AppText.subtitle(size: 13)),
-                Text('$pct%',
-                    style: AppText.title(size: 13, color: AppColors.accent)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: c.progress.value == 0 ? null : c.progress.value,
-                minHeight: 6,
-                backgroundColor: AppColors.glassFill,
-                color: AppColors.accent,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: c.cancelDownload,
-                child: const Text('Cancel'),
-              ),
-            ),
-          ],
-        );
-
-      case UpdatePhase.needsPermission:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(c.errorMessage.value ?? 'Permission required.',
-                style: AppText.subtitle(size: 13)),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                    onPressed: () => Get.back(), child: const Text('Later')),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () async {
-                    await c.openPermissionSettings();
-                  },
-                  child: const Text('Open settings'),
+    return Obx(() {
+      switch (c.phase.value) {
+        case UpdatePhase.downloading:
+          final total = release.apkAsset?.size ?? 0;
+          final p = c.progress.value;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Expanded(
+                    child: Text('Downloading update',
+                        style: AppText.title(size: 14))),
+                Text('${(p * 100).clamp(0, 100).toStringAsFixed(0)}%',
+                    style: AppText.caption()),
+              ]),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: p == 0 ? null : p,
+                  minHeight: 5,
+                  backgroundColor: AppColors.surfaceSelected,
+                  color: AppColors.accent,
                 ),
-                const SizedBox(width: 8),
-                FilledButton.tonal(
-                  onPressed: c.retryInstall,
-                  child: const Text('Retry'),
+              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(
+                  child: Text(
+                      total > 0 ? '${_mb(total * p)} of ${_mb(total)} MB' : '',
+                      style: AppText.caption()),
                 ),
-              ],
-            ),
-          ],
-        );
+                SheetTextButton(label: 'Cancel', onTap: c.cancelDownload),
+              ]),
+            ],
+          );
 
-      case UpdatePhase.error:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(c.errorMessage.value ?? 'Something went wrong.',
-                style: AppText.subtitle(size: 13, color: AppColors.accent)),
-            const SizedBox(height: 8),
-            _Actions(c: c, release: release, updateLabel: 'Retry'),
-          ],
-        );
+        case UpdatePhase.needsPermission:
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(c.errorMessage.value ?? 'Permission required.',
+                  style: AppText.subtitle()),
+              const SizedBox(height: 16),
+              SheetButton(
+                  label: 'Open settings', onTap: c.openPermissionSettings),
+              const SizedBox(height: 4),
+              Wrap(alignment: WrapAlignment.center, spacing: 24, children: [
+                SheetTextButton(label: 'Later', onTap: close),
+                SheetTextButton(label: 'Install', onTap: c.retryInstall),
+              ]),
+            ],
+          );
 
-      case UpdatePhase.done:
-      case UpdatePhase.idle:
-        return _Actions(c: c, release: release, updateLabel: 'Update Now');
-    }
+        case UpdatePhase.error:
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(c.errorMessage.value ?? 'Something went wrong.',
+                  style: AppText.subtitle(color: AppColors.accent)),
+              const SizedBox(height: 16),
+              _Actions(release: release, label: 'Try again', onClose: close),
+            ],
+          );
+
+        case UpdatePhase.done:
+        case UpdatePhase.idle:
+          return _Actions(
+              release: release, label: 'Update now', onClose: close);
+      }
+    });
   }
 }
 
 class _Actions extends StatelessWidget {
-  final UpdateController c;
   final GitHubRelease release;
-  final String updateLabel;
-  const _Actions({
-    required this.c,
-    required this.release,
-    required this.updateLabel,
-  });
+  final String label;
+  final VoidCallback onClose;
+  const _Actions(
+      {required this.release, required this.label, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final c = UpdateController.to;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextButton(
-          onPressed: () {
-            c.ignoreVersion();
-            Get.back();
-          },
-          child: Text('Skip this version',
-              style: AppText.caption(color: AppColors.textTertiary)),
-        ),
-        const Spacer(),
-        TextButton(onPressed: () => Get.back(), child: const Text('Later')),
-        const SizedBox(width: 8),
-        FilledButton(
-          style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent, foregroundColor: Colors.white),
-          onPressed: () => c.downloadAndInstall(release),
-          child: Text(updateLabel),
+        SheetButton(label: label, onTap: () => c.downloadAndInstall(release)),
+        const SizedBox(height: 4),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 24,
+          children: [
+            SheetTextButton(
+                label: release.isImportant ? 'Remind me later' : 'Later',
+                onTap: onClose),
+            if (!release.isImportant)
+              SheetTextButton(
+                label: 'Skip this version',
+                onTap: () {
+                  c.ignoreVersion();
+                  onClose();
+                },
+              ),
+          ],
         ),
       ],
     );

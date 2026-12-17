@@ -1,0 +1,19 @@
+name: Check service message
+
+# docs/status.json is read by every installed copy of the app. A typo can't
+# crash the app, but it would silently show nothing.
+on:
+  push:
+    paths: ["docs/status.json", "tool/check_status.py"]
+  pull_request:
+    paths: ["docs/status.json", "tool/check_status.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/check_status.py

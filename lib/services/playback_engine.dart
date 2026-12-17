@@ -215,6 +215,12 @@ class PlaybackEngine {
       await player.pause();
     } else {
       await playList.clear();
+      // A position still pending on a stalled song carries over to the next
+      // one, which then starts minutes in. Not awaited: a seek only completes
+      // once something has buffered, and nothing is loaded here.
+      if (player.position > Duration.zero) {
+        unawaited(player.seek(Duration.zero).catchError((_) {}));
+      }
     }
   }
 

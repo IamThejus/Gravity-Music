@@ -35,6 +35,11 @@ class AppColors {
   /// Downloaded / offline states only.
   static const mint       = Color(0xFF5BE3B0);
   static const mintDim    = Color(0xFF003827);
+  /// Service problems on the Home message card only.
+  static const warning    = Color(0xFFF59E0B);
+  static const warningDim = Color(0xFF3A280A);
+  /// Solid coral-tinted well behind a coral icon.
+  static const accentChip = Color(0xFF3A1816);
 
   /// Obsidian canvas — the Z0 base layer.
   static const canvas       = Color(0xFF0B0B0F);

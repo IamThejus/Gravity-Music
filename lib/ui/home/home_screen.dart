@@ -32,6 +32,7 @@ import '../../services/recommendation_service.dart';
 import '../../services/thumb_util.dart';
 import '../app_theme.dart';
 import '../library/library_screen.dart';
+import '../notices/status_card.dart';
 import '../shell/responsive.dart';
 import '../theme/glass.dart';
 import '../theme/motion.dart';
@@ -143,6 +144,8 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+          // ── Service message / update ready (usually nothing) ─────────
+          const SliverToBoxAdapter(child: HomeNotices()),
           // ── Today's mix (hero) ───────────────────────────────────────
           SliverToBoxAdapter(
             child: Obx(() {

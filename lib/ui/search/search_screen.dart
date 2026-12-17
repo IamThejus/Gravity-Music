@@ -14,6 +14,7 @@ import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 
 import '../../controllers/player_controller.dart';
+import '../../services/activity_log.dart';
 import '../../services/album_service.dart';
 import '../../services/search_service.dart';
 import '../../services/thumb_util.dart';
@@ -65,6 +66,7 @@ class SearchUiController extends GetxController {
   }
 
   Future<void> _run(String value) async {
+    ActivityLog.add('Searched'); // never the text itself
     // Songs and albums resolve independently — fetch both at once so the album
     // strip and the track list land together rather than serially.
     final res = await Future.wait([

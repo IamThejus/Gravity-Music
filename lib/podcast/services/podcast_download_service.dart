@@ -21,6 +21,7 @@ import 'package:http/http.dart' as http;
 import '../../models/hm_streaming_data.dart';
 import '../../services/app_paths.dart';
 import '../../services/background_task.dart';
+import '../../services/stream_service.dart';
 import '../models/podcast_episode.dart';
 
 /// Thrown when the user cancels an in-flight download.
@@ -100,7 +101,7 @@ class PodcastDownloadService {
     final client = http.Client();
     IOSink? sink;
     try {
-      final resp = await client.send(http.Request('GET', Uri.parse(audio.url)));
+      final resp = await client.send(audioDownloadRequest(audio.url));
       // Without this an error page is saved as a finished download.
       if (resp.statusCode >= 400) {
         throw Exception('Download refused (HTTP ${resp.statusCode})');

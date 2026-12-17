@@ -1,7 +1,7 @@
 // ui/settings/settings_screen.dart
 //
-// Settings screen: the Podcasts switch, Privacy (community recommendations
-// opt-out), and About ("Check for updates" — the manual entry point to the
+// Settings screen: the Podcasts switch, Notifications (Android), Privacy
+// (community recommendations opt-out), and About ("Check for updates" — the manual entry point to the
 // GitHub in-app updater — and "Send feedback").
 
 import 'package:flutter/material.dart';
@@ -11,6 +11,7 @@ import '../../controllers/update_controller.dart';
 import '../../podcast/controllers/podcast_mode_controller.dart';
 import '../../services/cloud/community_service.dart';
 import '../../services/cloud/sync_service.dart';
+import '../../services/notification_service.dart';
 import '../../services/update_service.dart';
 import '../app_theme.dart';
 import 'audio_settings_screen.dart';
@@ -115,6 +116,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   );
                 }),
               ]),
+              if (NotificationService.isSupported) ...[
+                const _SectionLabel('Notifications'),
+                const _NotificationsGroup(),
+              ],
               const _SectionLabel('Privacy'),
               const _Group(children: [_CommunityTile()]),
               const _SectionLabel('About'),
@@ -140,7 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const _SettingTile(
                   icon: Icons.chat_bubble_outline_rounded,
                   title: 'Send feedback',
-                  subtitle: 'Ideas, bugs, anything at all',
+                  subtitle: 'Ideas, bugs, anything else',
                   trailing: _Chevron(),
                   onTap: showFeedbackDialog,
                 ),
@@ -150,6 +155,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Settings → Notifications. The switches show what will really happen: both
+/// read as off while Android is blocking the app's notifications, and turning
+/// one on asks for the permission first.
+class _NotificationsGroup extends StatefulWidget {
+  const _NotificationsGroup();
+
+  @override
+  State<_NotificationsGroup> createState() => _NotificationsGroupState();
+}
+
+class _NotificationsGroupState extends State<_NotificationsGroup>
+    with WidgetsBindingObserver {
+  bool _allowed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Back from the system settings page: the permission may have changed.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final allowed = await NotificationService.isAllowed();
+    if (mounted) setState(() => _allowed = allowed);
+  }
+
+  Future<void> _set(String key, bool on) async {
+    if (on && !_allowed) {
+      // Both read as off until now, so allowing notifications must switch on
+      // only the one that was tapped. Saved first: Android may send the user
+      // to its settings page instead of showing a prompt.
+      await NotificationService.setUpdates(
+          key == NotificationService.updatesKey);
+      await NotificationService.setService(
+          key == NotificationService.serviceKey);
+      final allowed = await NotificationService.request();
+      if (mounted) setState(() => _allowed = allowed);
+      return;
+    }
+    key == NotificationService.updatesKey
+        ? await NotificationService.setUpdates(on)
+        : await NotificationService.setService(on);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final updates = _allowed && NotificationService.updatesOn;
+    final service = _allowed && NotificationService.serviceOn;
+    return _Group(children: [
+      _SettingTile(
+        icon: Icons.notifications_none_rounded,
+        title: 'App updates',
+        subtitle: 'When a new version is ready',
+        trailing: AppToggle(
+            value: updates,
+            onChanged: (v) => _set(NotificationService.updatesKey, v)),
+        onTap: () => _set(NotificationService.updatesKey, !updates),
+      ),
+      _SettingTile(
+        icon: Icons.campaign_outlined,
+        title: 'Service messages',
+        subtitle: 'Problems and planned maintenance',
+        trailing: AppToggle(
+            value: service,
+            onChanged: (v) => _set(NotificationService.serviceKey, v)),
+        onTap: () => _set(NotificationService.serviceKey, !service),
+      ),
+    ]);
   }
 }
 

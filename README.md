@@ -94,7 +94,8 @@ Grab the latest build for your platform from the [**Releases**](https://github.c
 - **Desktop experience** — sidebar layout, a persistent now-playing bar with a volume slider, and full keyboard shortcuts (see below)
 - **Offline-friendly caching** — resolved stream URLs, song downloads, home/playlist/album data are cached locally
 - **Cloud sync (optional)** — sign in with Google to back up and sync your liked songs and playlists across devices via Supabase; the app remains fully offline and account-free unless you opt in. Signed-in libraries also count towards the anonymous community picks, unless you switch that off ([details](#community-recommendations))
-- **Feedback** — send an idea or bug report from Settings → Send feedback, no account needed ([what it sends](#feedback))
+- **Feedback and reports** — send an idea or bug from Settings → Send feedback, or tap Report when a song won't play, no account needed ([what it sends](#feedback))
+- **Service messages and notifications** — a card on Home when something is broken or fixed, and optional Android notifications for those and for new versions ([how it works](#service-messages-and-notifications))
 
 ## Privacy & Anonymous Usage Stats
 
@@ -131,7 +132,7 @@ The full definition is public and auditable: the "Community recommendations" sec
 
 ### Feedback
 
-**Settings → Send feedback** works without an account. Nothing is sent until you press send, and each submission contains exactly:
+**Settings → Send feedback**, and **Report** on a song that won't play, work without an account. Nothing is sent until you press Send, and each submission contains exactly:
 
 | Field | Why |
 |---|---|
@@ -140,8 +141,17 @@ The full definition is public and auditable: the "Community recommendations" sec
 | `message` | what you wrote |
 | `installation_id` | the same random ID as the heartbeat, so several reports from one install can be read together |
 | `app_version`, `platform` | so a bug can be matched to a build |
+| `logs` | **only if "Include recent app activity" is on**: the app's last steps, to help find the problem |
 
-It never includes your listening history, what's playing, song or video IDs, logs or your account. Submissions go to a table the app can only add to: the public key can't read anyone's feedback back, and each install is limited to 5 submissions an hour. Only the maintainer reads them. Code: [`lib/services/cloud/feedback_service.dart`](lib/services/cloud/feedback_service.dart).
+"Include recent app activity" is on by default, and you can switch it off before sending. Tap **View** to read exactly what would be sent. It lists steps with times, such as `21:04:12  Opened Search` or `21:04:20  Main source: link refused (403)`, and covers the last five minutes or the last 100 steps, whichever is more. It is kept only in memory until you send it, and it is deleted from the server after 30 days. Code: [`lib/services/activity_log.dart`](lib/services/activity_log.dart).
+
+It never includes your listening history, what's playing, song names, searches, video IDs, links or your account. Submissions go to a table the app can only add to: the public key can't read anyone's feedback back, and each install is limited to 5 submissions an hour. Only the maintainer reads them. Code: [`lib/services/cloud/feedback_service.dart`](lib/services/cloud/feedback_service.dart).
+
+### Service messages and notifications
+
+When the app opens, it downloads one small public file from the project website, [`status.json`](docs/status.json), to see if there is a message to show on Home. On Android, the app checks that file and the latest release on GitHub every few hours while it is closed, but only if notifications for them are on in **Settings → Notifications**.
+
+These are ordinary downloads of public files. There is no push service and no device token, and nothing about you is added to the request. As with any website, GitHub (which hosts both) sees the IP address the request comes from. Code: [`lib/services/status_service.dart`](lib/services/status_service.dart) and [`Notices.kt`](android/app/src/main/kotlin/com/iamthejus/gravitymusic/Notices.kt).
 
 ## Keyboard Shortcuts (desktop)
 
@@ -205,6 +215,36 @@ Personalization:
 - **`MixesService`** / **`PersonalizedMixesService`** — generate "Made For You" mixes entirely on-device; new users get a seeded Discovery Mix so home is never empty
 
 Stream URLs resolve cache-first: downloaded file (`file://`) → cached URL → fresh fetch via an isolate, modeled by `HMStreamingData`.
+
+## Publishing a service message
+
+Edit [`docs/status.json`](docs/status.json) and push it to `main`. No release is needed. Everyone on 3.0.1 or newer sees it on Home the next time they open the app, about 10 minutes after the push at the earliest. `{}` means no message.
+
+```json
+{
+  "id": "2026-12-17-playback",
+  "type": "issue",
+  "title": "Some songs aren't playing",
+  "message": "YouTube changed something on its side. We're working on a fix.",
+  "notify": true,
+  "updated": "2026-12-17T21:30:00+05:30",
+  "until": "2026-12-20"
+}
+```
+
+| Field | |
+|---|---|
+| `id` | required. **Change it for every new message.** People who closed or were notified about a message won't see that `id` again |
+| `type` | `issue`, `maintenance`, `fixed` or `info`. Sets the icon |
+| `title`, `message` | required. Up to 60 and 240 characters |
+| `notify` | `true` also sends an Android notification, within about 4 hours or longer if the phone is asleep. Leave it out for small things |
+| `updated` | optional, with a time zone. Shown as "Updated 10 minutes ago" |
+| `until` | optional. The last day to show it |
+| `minVersion`, `maxVersion` | optional. Show it only on these app versions, for example `"maxVersion": "3.0.1"` when 3.0.2 has the fix |
+
+When it's over, publish a `fixed` message with a new `id`, or put `{}` back. Run `python tool/check_status.py` before pushing; CI runs it too and fails on a mistake.
+
+**Release notes** appear in the app's update screen, so write them for listeners. Put a short bold heading on its own line and one or two plain sentences under it. Add `<!-- important -->` anywhere for a release nobody should skip: the app then leads with the first heading and removes "Skip this version". GitHub hides that comment.
 
 ## Contributing
 

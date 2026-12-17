@@ -27,6 +27,7 @@ import 'app_paths.dart';
 import 'background_task.dart';
 import 'download_service.dart';
 import 'library_service.dart';
+import 'stream_service.dart';
 
 class PlaylistDownloadService {
   static Box get _box => Hive.box('DownloadsBox');
@@ -131,7 +132,7 @@ class PlaylistDownloadService {
 
     final client = http.Client();
     try {
-      final resp = await client.send(http.Request('GET', Uri.parse(audio.url)));
+      final resp = await client.send(audioDownloadRequest(audio.url));
       // Without this an error page is saved as a finished download.
       if (resp.statusCode >= 400) {
         throw Exception('Download refused (HTTP ${resp.statusCode})');

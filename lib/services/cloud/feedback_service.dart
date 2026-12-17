@@ -13,13 +13,16 @@
 //   • message       — exactly what they typed
 //   • installation_id — the anonymous per-install UUID (see installation_id.dart)
 //   • app_version, platform — so a bug report can be tied to a build
+//   • logs          — ONLY with "Include recent app activity" on: the steps in
+//                     ActivityLog, which the user can read in full before
+//                     sending. Removed from the server after 30 days.
 //
 // The name is a display name the user chooses to type; it is NOT an account
 // identifier and is never cross-referenced with anything. The install stays
 // anonymous either way — installation_id identifies an install, not a person.
 //
-// Nothing is collected implicitly: no listening history, no video IDs, no
-// stream URLs (those carry the user's IP), no logs, no account identifiers.
+// Nothing else is collected: no listening history, no song names or video IDs,
+// no stream URLs (those carry the user's IP), no account identifiers.
 // This is an ALLOWLIST by construction — the payload below is built field by
 // field, so nothing can leak in by being added to some shared context object.
 // Keep it that way.
@@ -40,14 +43,14 @@ import 'supabase_config.dart';
 enum FeedbackCategory {
   idea('idea', 'Idea'),
   bug('bug', 'Bug'),
-  other('other', 'Anything at all');
+  other('other', 'Anything else');
 
   const FeedbackCategory(this.wire, this.label);
 
   /// Stored value. Short and stable, so the label can be reworded freely.
   final String wire;
 
-  /// What the user sees next to the radio button.
+  /// What the user sees on the pill.
   final String label;
 }
 
@@ -81,6 +84,7 @@ class FeedbackService {
     required String name,
     required FeedbackCategory category,
     required String message,
+    String? logs,
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
@@ -101,7 +105,7 @@ class FeedbackService {
     }
 
     try {
-      await Supabase.instance.client.from('feedback').insert({
+      final row = {
         'installation_id': installationId(),
         'name': trimmedName.substring(
             0, trimmedName.length.clamp(0, maxNameLength)),
@@ -109,7 +113,21 @@ class FeedbackService {
         'message': trimmedMessage,
         'app_version': await _appVersion(),
         'platform': Platform.operatingSystem,
-      });
+      };
+      final table = Supabase.instance.client.from('feedback');
+      if (logs == null || logs.isEmpty) {
+        await table.insert(row);
+      } else {
+        try {
+          await table.insert({...row, 'logs': logs});
+        } on PostgrestException catch (e) {
+          if (!isMissingLogsColumn(e)) rethrow;
+          // The database hasn't had the `logs` column added yet (schema.sql).
+          // The message matters more, so send it without them.
+          logD('feedback', 'no logs column, sending without logs');
+          await table.insert(row);
+        }
+      }
       logD('feedback',
           'submitted (${category.wire}, ${trimmedMessage.length} chars)');
     } on PostgrestException catch (e) {
@@ -131,6 +149,11 @@ class FeedbackService {
           "Couldn't send your feedback. Check your connection and try again.");
     }
   }
+
+  /// PostgREST's answer to a column it doesn't know (PGRST204), or Postgres's
+  /// own (42703).
+  static bool isMissingLogsColumn(PostgrestException e) =>
+      (e.code == 'PGRST204' || e.code == '42703') && e.message.contains('logs');
 
   static String? _versionCache;
   static Future<String> _appVersion() async =>

@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../podcast/controllers/podcast_mode_controller.dart';
+import '../../services/activity_log.dart';
 import '../../podcast/ui/podcast_shell.dart';
 import '../../podcast/ui/widgets/mode_switch.dart';
 import '../../podcast/ui/widgets/podcast_mini_player.dart';
@@ -89,6 +90,8 @@ class _RootShellState extends State<RootShell>
     // Tapping "Queue" while something plays could also open Now Playing;
     // we keep it as a full tab here for discoverability.
     if (i == _index) return;
+    ActivityLog.add(
+        'Opened ${const ['Home', 'Search', 'Library', 'Queue'][i]}');
     setState(() => _index = i);
     _transition.forward(from: 0.0);
   }

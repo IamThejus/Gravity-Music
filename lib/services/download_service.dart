@@ -23,6 +23,7 @@ import '../models/hm_streaming_data.dart';
 import 'app_paths.dart';
 import 'background_task.dart';
 import 'library_service.dart';
+import 'stream_service.dart';
 
 /// Thrown by [DownloadService.download] when the caller cancels a download in
 /// flight (via the `isCancelled` callback). Lets callers distinguish a
@@ -120,7 +121,7 @@ class DownloadService {
     final client = http.Client();
     IOSink? sink;
     try {
-      final resp = await client.send(http.Request('GET', Uri.parse(audio.url)));
+      final resp = await client.send(audioDownloadRequest(audio.url));
       // Without this an error page is saved as a finished download.
       if (resp.statusCode >= 400) {
         throw Exception('Download refused (HTTP ${resp.statusCode})');

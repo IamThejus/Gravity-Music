@@ -22,6 +22,7 @@ import 'package:hive/hive.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../models/hm_streaming_data.dart';
+import '../services/activity_log.dart';
 import '../services/background_task.dart';
 import '../services/download_service.dart';
 import '../services/playlist_download_service.dart';
@@ -173,12 +174,14 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       onError: (Object e, StackTrace st) async {
         logD('handler', 'playbackEvent error — ${e.runtimeType}: $e '
             '(index=$currentIndex)');
+        ActivityLog.add('Player error: ${ActivityLog.describe(e)}');
         final idx = currentIndex;
         if (idx is! int || idx < 0 || idx >= queue.value.length) return;
 
         // Give up after a few tries instead of buffering forever.
         if (!_retryGuard.shouldRetry(queue.value[idx].id)) {
           logD('handler', 'giving up on ${queue.value[idx].id}');
+          ActivityLog.add('Gave up on this song');
           const message = "This song won't play right now. "
               'Try again in a moment.';
           // stop(), as in the recovery below: clearing the source of a player
@@ -197,6 +200,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         }
 
         // Re-fetch a fresh URL (same recovery as HarmonyMusic)
+        ActivityLog.add('Retrying the song');
         final curPos = _engine.player.position;
         await _engine.player.stop();
         customAction('playByIndex', {'index': currentIndex, 'newUrl': true});
@@ -322,9 +326,10 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   Future<void> skipToNext() async {
     final index = _getNextSongIndex();
     if (index != currentIndex) {
-      if (_engine.player.position != Duration.zero) {
-        await _engine.player.seek(Duration.zero);
-      }
+      // Don't await a rewind of the old song first (clearForReload resets the
+      // position): while it is stalled on a bad connection that never
+      // finishes, so Next did nothing, and when it did finish the index could
+      // belong to a queue replaced since.
       await customAction('playByIndex', {'index': index});
       return;
     }
@@ -355,10 +360,11 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       await _engine.player.seek(Duration.zero);
       return;
     }
-    await _engine.player.seek(Duration.zero);
     final index = _getPrevSongIndex();
     if (index != currentIndex) {
       await customAction('playByIndex', {'index': index});
+    } else {
+      await _engine.player.seek(Duration.zero);
     }
   }
 
@@ -423,6 +429,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
 
   Future<void> _warmCache(String videoId) async {
     try {
+      ActivityLog.add('Preparing the next song');
       final data = await checkNGetUrl(videoId);
       if (!data.playable) _pausePrefetch();
     } catch (_) {
@@ -502,6 +509,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     //    play straight off disk and never touch the network.
     final offlineUrl = DownloadService.playbackUrlFor(videoId);
     if (offlineUrl != null) {
+      ActivityLog.add('Using a download');
       return HMStreamingData(
         playable: true,
         statusMSG: 'OK',
@@ -523,6 +531,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     //     separately so it never shows up in the Downloads tab.
     final playlistOfflineUrl = PlaylistDownloadService.playbackUrlFor(videoId);
     if (playlistOfflineUrl != null) {
+      ActivityLog.add('Using a download');
       return HMStreamingData(
         playable: true,
         statusMSG: 'OK',
@@ -545,6 +554,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     //     Downloads tab and clearing one store never deletes the other.
     final podcastOfflineUrl = PodcastDownloadService.playbackUrlFor(videoId);
     if (podcastOfflineUrl != null) {
+      ActivityLog.add('Using a download');
       return HMStreamingData(
         playable: true,
         statusMSG: 'OK',
@@ -572,6 +582,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
           !_isUrlExpired(_cachedUrl(cached))) {
         final data = HMStreamingData.fromJson(Map<String, dynamic>.from(cached));
         data.setQualityPref(qualityPref);
+        ActivityLog.add('Using a saved link');
         return data;
       }
     }
@@ -593,6 +604,10 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       logD('url', 'checkNGetUrl($videoId): ISOLATE THREW — ${e.runtimeType}: $e');
       logD('url', st.toString());
       rethrow;
+    }
+    // Not cached with the result below: it describes this attempt only.
+    for (final step in (json.remove('trace') as List?) ?? const []) {
+      ActivityLog.add('$step');
     }
     final data = HMStreamingData.fromJson(json);
     final url = data.audio?.url ?? '';
@@ -753,6 +768,9 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       // ── Play a song by queue index ──────────────────────────────────────
       case 'playByIndex':
         final songIndex = extras!['index'] as int;
+        // Checked before it is stored: a bad currentIndex leaves Next and
+        // auto-advance dead until another queue is started.
+        if (songIndex < 0 || songIndex >= queue.value.length) break;
         currentIndex = songIndex;
         final isNewUrl = extras['newUrl'] ?? false;
         final song = queue.value[currentIndex];
@@ -850,6 +868,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         mediaItem.add(song);
         queue.add([song]);
         _queueMgr.resetUserQueue(); // fresh single-song playback
+        _queueMgr.onQueueReplaced([song], 0);
 
         final streamInfo = await checkNGetUrl(song.id);
 
@@ -1053,6 +1072,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
             (extras['userQueue'] as List?)?.cast<String>() ?? const <String>[];
         _queueMgr.restoreUserQueue(restoredUserIds);
         _queueMgr.pruneConsumed(items, restoreIndex);
+        _queueMgr.onQueueReplaced(items, restoreIndex);
         mediaItem.add(items[restoreIndex]);
 
         _engine.setPhase(PlaybackPhase.loading,

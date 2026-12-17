@@ -354,13 +354,11 @@ class _SwipeableArtworkState extends State<_SwipeableArtwork>
           ),
           clipBehavior: Clip.antiAlias,
           child: artUrl.isEmpty
-              ? Container(
-                  color: AppColors.card,
-                  child: const Icon(Icons.music_note_rounded,
-                      size: 80, color: AppColors.textTertiary))
+              ? const _NoArt()
               : CachedNetworkImage(
                   imageUrl: artUrl,
                   fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => const _NoArt(), // offline
                   memCacheWidth: (MediaQuery.sizeOf(context).width *
                           MediaQuery.devicePixelRatioOf(context))
                       .round()
@@ -413,6 +411,16 @@ class _SwipeableArtworkState extends State<_SwipeableArtwork>
       }),
     );
   }
+}
+
+class _NoArt extends StatelessWidget {
+  const _NoArt();
+
+  @override
+  Widget build(BuildContext context) => Container(
+      color: AppColors.card,
+      child: const Icon(Icons.music_note_rounded,
+          size: 80, color: AppColors.textTertiary));
 }
 
 class _TopBar extends StatelessWidget {

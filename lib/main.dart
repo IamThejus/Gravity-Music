@@ -16,15 +16,20 @@ import 'controllers/import_controller.dart';
 import 'controllers/lyrics_controller.dart';
 import 'controllers/player_controller.dart';
 import 'controllers/playlist_download_controller.dart';
+import 'controllers/status_controller.dart';
 import 'controllers/update_controller.dart';
 import 'podcast/controllers/podcast_library_controller.dart';
 import 'podcast/controllers/podcast_mode_controller.dart';
 import 'podcast/controllers/podcast_player_controller.dart';
+import 'podcast/services/podcast_prefs.dart';
 import 'shared/media_domain.dart';
+import 'services/activity_log.dart';
 import 'services/audio_handler.dart';
 import 'services/battery_optimization.dart';
 import 'services/heartbeat_service.dart';
+import 'services/notification_service.dart';
 import 'ui/app_theme.dart';
+import 'ui/notices/notification_prompt.dart';
 import 'ui/shell/app_shortcuts.dart';
 import 'ui/shell/root_shell.dart';
 import 'ui/theme/dynamic_color_controller.dart';
@@ -126,6 +131,9 @@ void main() async {
   // the actual startup check runs post-first-frame below.
   Get.put(UpdateController());
 
+  // Service messages from the maintainer (docs/status.json), shown on Home.
+  Get.put(StatusController());
+
   // ── Podcast Mode ──────────────────────────────────────────────────────────
   // Registered eagerly (not lazily) for two reasons: RootShell reads the mode
   // on its FIRST frame, and PodcastPlayerController must be subscribed to the
@@ -175,6 +183,26 @@ ever(Get.find<PlayerController>().buttonState, (state) {
   if (state == PlayButtonState.playing) audioEffectsController.reapply();
 });
 
+// Steps for the activity log attached to reports: states only, never which
+// song (see services/activity_log.dart).
+ever(Get.find<PlayerController>().currentSong, (song) {
+  if (song != null) {
+    ActivityLog.add(isPodcastItem(song) ? 'Episode selected' : 'Song selected');
+  }
+});
+ever(Get.find<PlayerController>().buttonState, (state) {
+  ActivityLog.add(switch (state) {
+    PlayButtonState.loading => 'Loading',
+    PlayButtonState.playing => 'Playing',
+    PlayButtonState.paused => 'Not playing',
+  });
+});
+final presentError = FlutterError.onError;
+FlutterError.onError = (details) {
+  ActivityLog.add('App error: ${details.exception.runtimeType}');
+  presentError?.call(details);
+};
+
   runApp(const YTPlayerApp());
 
   // Post-first-frame startup work — everything here is kept OFF the cold-start
@@ -184,6 +212,9 @@ ever(Get.find<PlayerController>().buttonState, (state) {
     // so Doze doesn't freeze the process / cut network and stall background
     // playback while the screen is off. The system dialog appears over a
     // rendered UI.
+    // Read first: the prompt marks itself as shown. A new install gets one
+    // question on its first launch; the notification one waits for the next.
+    final firstLaunch = !BatteryOptimization.wasPrompted;
     BatteryOptimization.maybePrompt();
 
     // Optional cloud sync (Supabase). Initialised AFTER the first frame so the
@@ -200,7 +231,22 @@ ever(Get.find<PlayerController>().buttonState, (state) {
 
     // Silent GitHub update check (Android only). Non-blocking; shows the update
     // dialog at most once per launch if a newer, non-skipped version exists.
-    Get.find<UpdateController>().checkOnStartup();
+    final updates = Get.find<UpdateController>();
+    NotificationService.takeLaunchAction().then((action) => action == 'update'
+        ? updates.openFromNotification()
+        : updates.checkOnStartup());
+    NotificationService.onTapped((action) {
+      if (action == 'update') updates.openFromNotification();
+      if (action == 'status') {
+        // Podcast Mode's home has no message card.
+        Get.find<PodcastModeController>().switchTo(AppMode.music);
+        StatusController.to.openFromNotification();
+      }
+    });
+    NotificationService.configure();
+
+    Get.find<StatusController>().start();
+    if (!firstLaunch) maybeAskForNotifications();
   });
 }
 

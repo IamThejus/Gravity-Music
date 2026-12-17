@@ -223,6 +223,13 @@ class QueueManager {
   // its shuffled permutation in sync when items are added, removed, or
   // inserted in the canonical queue.
 
+  /// The whole queue was replaced while shuffle stays on (session restore, a
+  /// single song tapped). Without a permutation of the NEW queue, nextIndex()
+  /// finds nothing: Next does nothing and playback stops after one song.
+  void onQueueReplaced(List<MediaItem> items, int currentIndex) {
+    if (shuffleEnabled) enableShuffle(items, currentIndex);
+  }
+
   /// Items appended to the canonical queue (e.g. autoplay refill). Mix each
   /// new track into a RANDOM position within the not-yet-played remainder of
   /// the permutation, rather than appending in arrival order. Otherwise — in

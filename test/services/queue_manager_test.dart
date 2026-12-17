@@ -180,6 +180,42 @@ void main() {
     });
   });
 
+  // Regression: closing the app with shuffle on left shuffle enabled with no
+  // play order after a restart, so Next did nothing.
+  group('queue replaced while shuffle is on', () {
+    test('every restored song plays once, starting after the current', () {
+      final qm = QueueManager()..shuffleEnabled = true; // as read from prefs
+      final queue = ['A', 'B', 'C', 'D'].map(m).toList();
+      expect(qm.nextIndex(queue, 1), isNull, reason: 'the bug');
+      qm.onQueueReplaced(queue, 1);
+      final heard = {'B'};
+      var index = 1;
+      for (var i = 0; i < 3; i++) {
+        index = qm.nextIndex(queue, index)!;
+        heard.add(queue[index].id);
+      }
+      expect(heard, {'A', 'B', 'C', 'D'});
+    });
+
+    test('a single tapped song continues into what autoplay adds', () {
+      final qm = QueueManager()
+        ..enableShuffle(['A', 'B', 'C'].map(m).toList(), 0);
+      final queue = [m('X')];
+      qm.onQueueReplaced(queue, 0);
+      queue.addAll([m('Y'), m('Z')]);
+      qm.onItemsAdded([m('Y'), m('Z')]);
+      expect(qm.nextIndex(queue, 0), anyOf(1, 2));
+    });
+
+    test('does nothing when shuffle is off', () {
+      final qm = QueueManager();
+      final queue = ['A', 'B'].map(m).toList();
+      qm.onQueueReplaced(queue, 0);
+      expect(qm.shuffleEnabled, isFalse);
+      expect(qm.nextIndex(queue, 0), 1);
+    });
+  });
+
   group('lifecycle', () {
     test('reset / new queue clears the user section', () {
       final h = Harness()..playAll(['A', 'B'], start: 0);

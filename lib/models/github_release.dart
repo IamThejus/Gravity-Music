@@ -4,6 +4,8 @@
 // Only the fields the updater needs; defensively parsed so a shape change
 // doesn't crash the check.
 
+import 'release_notes.dart';
+
 class GitHubReleaseAsset {
   final String name;
   final String downloadUrl;
@@ -52,6 +54,11 @@ class GitHubRelease {
       assets: assets,
     );
   }
+
+  /// Marked `<!-- important -->` in the release notes.
+  bool get isImportant => isImportantRelease(body);
+
+  List<ReleaseNote> get notes => parseReleaseNotes(body);
 
   /// The first `.apk` asset (name is NOT hardcoded — matched by extension), or
   /// null when the release ships no installable APK (e.g. desktop-only).

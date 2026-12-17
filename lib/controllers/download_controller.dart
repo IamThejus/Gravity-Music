@@ -7,6 +7,7 @@
 
 import 'package:get/get.dart';
 
+import '../services/activity_log.dart';
 import '../services/download_service.dart';
 import '../services/library_service.dart';
 import '../ui/app_theme.dart';
@@ -56,6 +57,7 @@ class DownloadController extends GetxController {
     } on DownloadCancelledException {
       // User cancelled — no error toast.
     } catch (e) {
+      ActivityLog.add('Download failed: ${ActivityLog.describe(e)}');
       Get.snackbar('Download failed', 'Could not download “${track.title}”',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: AppColors.card,

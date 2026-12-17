@@ -23,7 +23,7 @@
 // used to break playback on that phone permanently: each song resolved "OK",
 // failed in the player, was re-resolved, and buffered forever (Dec 2026).
 // Hence two rules, both load-bearing:
-//   1. [_isServed] checks a URL is really served before a client is accepted.
+//   1. [_refusal] checks a URL is really served before a client is accepted.
 //      It must ask for an OPEN-ENDED range: small ranges at the start succeed
 //      even in a blocked session.
 //   2. A refused session is replaced, not reused: see [_maxFreshSessions].
@@ -58,6 +58,12 @@ import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yed;
 
 import '../util/log.dart';
+
+/// The request for saving a whole audio file to disk. googlevideo sends a
+/// plain GET at about 33 KB/s (roughly playback speed, so minutes per song);
+/// the same URL with a Range header comes at full speed.
+http.Request audioDownloadRequest(String url) =>
+    http.Request('GET', Uri.parse(url))..headers['Range'] = 'bytes=0-';
 
 // ── youtubei clients ────────────────────────────────────────────────────────
 
@@ -155,12 +161,18 @@ class StreamProvider {
   /// hand it back next time instead of re-fetching sw.js_data every track.
   final String? visitorData;
 
+  /// What was tried, for the activity log in user reports: wording and status
+  /// codes only (see ActivityLog for the rules). The log itself lives in the
+  /// main isolate, so the steps travel back with the result.
+  final List<String> trace;
+
   StreamProvider({
     required this.playable,
     this.audioFormats,
     this.statusMSG = '',
     this.lastStatus = '',
     this.visitorData,
+    this.trace = const [],
   });
 
   /// Resolve [videoId]. Pass a previously returned [visitorData] to skip the
@@ -168,15 +180,24 @@ class StreamProvider {
   static Future<StreamProvider> fetch(String videoId,
       {String? visitorData, http.Client? client}) async {
     final web = client ?? http.Client();
+    final trace = <String>[];
     try {
-      return await _fetch(videoId, visitorData, web);
+      final r = await _fetch(videoId, visitorData, web, trace);
+      return StreamProvider(
+        playable: r.playable,
+        audioFormats: r.audioFormats,
+        statusMSG: r.statusMSG,
+        lastStatus: r.lastStatus,
+        visitorData: r.visitorData,
+        trace: trace,
+      );
     } finally {
       if (client == null) web.close();
     }
   }
 
-  static Future<StreamProvider> _fetch(
-      String videoId, String? visitorData, http.Client web) async {
+  static Future<StreamProvider> _fetch(String videoId, String? visitorData,
+      http.Client web, List<String> trace) async {
     logD('stream', 'fetch($videoId): requesting manifest…');
 
     var visitor = visitorData;
@@ -202,8 +223,9 @@ class StreamProvider {
     for (var replaced = 0;; replaced++) {
       final _Attempt attempt;
       try {
-        attempt = await _attempt(videoId, _visionOs, visitor, web);
+        attempt = await _attempt(videoId, _visionOs, visitor, web, trace);
       } on SocketException {
+        trace.add('Main source: no connection');
         return networkError();
       }
       if (attempt.formats != null) return _ok(attempt.formats!, visitor);
@@ -211,7 +233,11 @@ class StreamProvider {
       if (!attempt.sessionRefused || replaced >= _maxFreshSessions) break;
 
       final fresh = await _fetchVisitorData(web);
-      if (fresh == null) break;
+      if (fresh == null) {
+        trace.add('Could not get a new session');
+        break;
+      }
+      trace.add('Trying a new session');
       logD('stream', 'fetch($videoId): session refused — trying a fresh one');
       visitor = fresh;
     }
@@ -220,7 +246,8 @@ class StreamProvider {
     // supports fewer videos than VISIONOS, and TrackRematchService rewrites the
     // user's library on that status.
     try {
-      final attempt = await _attempt(videoId, _iosProducer, visitor, web);
+      final attempt =
+          await _attempt(videoId, _iosProducer, visitor, web, trace);
       if (attempt.formats != null) return _ok(attempt.formats!, visitor);
       if (lastStatus.isEmpty && attempt.status != 'UNPLAYABLE') {
         lastStatus = attempt.status;
@@ -255,7 +282,9 @@ class StreamProvider {
         'stream',
         'fetch($videoId): direct path exhausted (last="$lastStatus") — '
             'falling back to youtube_explode_dart');
-    return _fetchViaExplode(videoId, visitor, lastStatus, web);
+    final last = await _fetchViaExplode(videoId, visitor, lastStatus, web);
+    trace.add('Last resort: ${last.playable ? 'OK' : 'failed'}');
+    return last;
   }
 
   static StreamProvider _ok(List<Audio> formats, String? visitor) =>
@@ -269,41 +298,50 @@ class StreamProvider {
   /// One client, one session: ask for the formats, then check they are served.
   /// Only [SocketException] escapes; every other failure is in the result.
   static Future<_Attempt> _attempt(String videoId, _YtClient client,
-      String? visitor, http.Client web) async {
+      String? visitor, http.Client web, List<String> trace) async {
+    final source =
+        identical(client, _visionOs) ? 'Main source' : 'Backup source';
     final label = 'fetch($videoId): ${client.name} ${client.version}';
     try {
       final formats = await _playerFormats(videoId, client, visitor, web);
       if (formats.isEmpty) {
         logD('stream', '$label -> OK but no direct URLs');
+        trace.add('$source: no usable link');
         return const _Attempt.failed();
       }
-      if (!await _isServed(formats, web)) {
-        logD('stream', '$label -> OK but URL not served');
+      final refusal = await _refusal(formats, web);
+      if (refusal != null) {
+        logD('stream', '$label -> OK but URL not served ($refusal)');
+        trace.add('$source: link refused ($refusal)');
         return const _Attempt.failed(sessionRefused: true);
       }
       logD(
           'stream',
           '$label -> OK, ${formats.length} audio formats '
               '(itags: ${formats.map((e) => e.itag).toList()})');
+      trace.add('$source: OK');
       return _Attempt.ok(formats);
     } on _PlayerStatusException catch (e) {
       logD('stream', '$label -> ${e.status}');
+      trace.add('$source: ${e.status}${e.isBotCheck ? ' (bot check)' : ''}');
       return _Attempt.failed(status: e.status, sessionRefused: e.isBotCheck);
     } on SocketException {
       rethrow;
     } catch (e) {
       logD('stream', '$label failed — ${e.runtimeType}: $e');
+      trace.add('$source: ${e.runtimeType}');
       return const _Attempt.failed();
     }
   }
 
-  /// Whether googlevideo will really hand over these streams. Reads only the
+  /// The HTTP status when googlevideo refuses these streams, or null when it
+  /// will really hand them over. Reads only the
   /// response headers. The range is open-ended on purpose: that is what the
   /// player asks for, and a blocked session still serves short ranges.
   /// Tests the largest format, since one under ~1 MB can pass when the rest
   /// would not. Anything but a clear refusal counts as served, so a slow
   /// network can't condemn a good session.
-  static Future<bool> _isServed(List<Audio> formats, http.Client web) async {
+  static Future<int?> _refusal(List<Audio> formats, http.Client web) async {
     final largest = formats.reduce((a, b) => b.size > a.size ? b : a);
     try {
       final req = http.Request('GET', Uri.parse(largest.url))
@@ -311,10 +349,10 @@ class StreamProvider {
       final res = await web.send(req).timeout(const Duration(seconds: 8));
       // Drop the body: cancelling closes the connection.
       unawaited(res.stream.listen((_) {}, onError: (_) {}).cancel());
-      return res.statusCode < 400;
+      return res.statusCode < 400 ? null : res.statusCode;
     } catch (e) {
       logD('stream', 'serve check inconclusive — ${e.runtimeType}: $e');
-      return true;
+      return null;
     }
   }
 
@@ -450,7 +488,7 @@ class StreamProvider {
                 size: e.size.totalBytes,
               ))
           .toList();
-      if (formats.isEmpty || !await _isServed(formats, web)) {
+      if (formats.isEmpty || await _refusal(formats, web) != null) {
         logD('stream', 'fetch($videoId): fallback URLs not served');
         return StreamProvider(
             playable: false,
@@ -535,11 +573,12 @@ class StreamProvider {
         'playable': playable,
         'statusMSG': statusMSG,
         'lastStatus': lastStatus,
-        // Marks URLs that passed [_isServed]. Cache entries written by older
+        // Marks URLs that passed [_refusal]. Cache entries written by older
         // versions lack it and are re-resolved instead of trusted.
         'verified': playable,
         'formats': rankedFormats.map((a) => a.toJson()).toList(),
         if (visitorData != null) 'visitorData': visitorData,
+        'trace': trace,
       };
 }
 

@@ -1,7 +1,11 @@
 package com.iamthejus.gravitymusic
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -16,9 +20,13 @@ class MainActivity : AudioServiceActivity() {
     private val channel = "com.saragama/battery"
     private val installerChannel = "com.saragama/installer"
     private val systemSettingsChannel = "com.saragama/system_settings"
+    private val noticesChannelName = "com.saragama/notices"
+    private var noticesChannel: MethodChannel? = null
+    private var pendingPermission: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        configureNotices(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -69,6 +77,106 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // ── Update / service-message notifications (Notices.kt) ─────────────────
+    private fun configureNotices(flutterEngine: FlutterEngine) {
+        val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, noticesChannelName)
+        noticesChannel = ch
+        ch.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "configure" -> {
+                    Notices.configure(
+                        applicationContext,
+                        call.argument<Boolean>("updates") ?: true,
+                        call.argument<Boolean>("service") ?: true,
+                        call.argument<String>("ignoredVersion"),
+                        call.argument<List<String>>("statusUrls") ?: emptyList(),
+                    )
+                    result.success(null)
+                }
+                "markSeen" -> {
+                    Notices.markSeen(applicationContext,
+                        call.argument<String>("statusId"),
+                        call.argument<String>("updateVersion"))
+                    result.success(null)
+                }
+                "isAllowed" -> result.success(Notices.allowed(this))
+                "requestPermission" -> requestNotifications(result)
+                "openSettings" -> {
+                    openNotificationSettings()
+                    result.success(null)
+                }
+                "takeLaunchAction" -> result.success(takeNotice(intent))
+                "connection" -> result.success(connectionType())
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** The notification action on [i], once. Not when reopened from Recents,
+     *  where Android replays the intent that first started the app. */
+    private fun takeNotice(i: Intent?): String? {
+        val action = i?.getStringExtra(Notices.EXTRA_ACTION) ?: return null
+        i.removeExtra(Notices.EXTRA_ACTION)
+        val replayed = i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        return if (replayed) null else action
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeNotice(intent)?.let { noticesChannel?.invokeMethod("opened", it) }
+    }
+
+    private fun requestNotifications(result: MethodChannel.Result) {
+        if (Notices.allowed(this)) return result.success(true)
+        val canAsk = Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        if (!canAsk || pendingPermission != null) {
+            openNotificationSettings()
+            return result.success(false)
+        }
+        pendingPermission = result
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTICES_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTICES_REQUEST) return
+        pendingPermission?.success(Notices.allowed(this))
+        pendingPermission = null
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            startActivity(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                } else {
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName"))
+                }
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun connectionType(): String {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "offline"
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+            else -> "other"
+        }
+    }
+
+    private companion object {
+        const val NOTICES_REQUEST = 4401
     }
 
     // Mono audio is an Android accessibility setting (Settings.Secure

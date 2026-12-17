@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:audio_service/audio_service.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
+import '../services/activity_log.dart';
 import '../services/audio_handler.dart';
 import '../services/autoplay_orchestrator.dart';
 import '../services/library_service.dart';
@@ -12,6 +13,7 @@ import '../services/quality_prefs.dart';
 import '../services/recommendation_service.dart';
 import '../services/thumb_util.dart';
 import '../shared/media_domain.dart';
+import '../ui/notices/playback_error.dart';
 
 class ProgressBarState {
   final Duration current;
@@ -115,6 +117,11 @@ class PlayerController extends GetxController {
     });
 
     qualityPref.value = readQualityPref();
+
+    // The handler restores both modes itself; without this the buttons show
+    // off while it shuffles or repeats.
+    isLoopEnabled.value = Hive.box('AppPrefs').get('loopMode') == true;
+    isShuffleEnabled.value = Hive.box('AppPrefs').get('shuffleMode') == true;
 
     // Restore the saved slider position and push it to the engine, so
     // playback starts at the user's level instead of always 100%. Desktop
@@ -460,7 +467,12 @@ class PlayerController extends GetxController {
   void _saveSession() {
     try {
       final q   = audioHandler.queue.value;
-      final idx = audioHandler.playbackState.value.queueIndex ?? 0;
+      final handler = audioHandler;
+      // Not playbackState.queueIndex: that is still empty while a session is
+      // being restored, which saved the first song as the current one.
+      final idx = handler is MyAudioHandler && handler.currentIndex is int
+          ? handler.currentIndex as int
+          : handler.playbackState.value.queueIndex ?? 0;
       final pos = progressBarState.value.current.inMilliseconds;
       if (q.isEmpty) return;
       // Persist the user-queue section so the Current → User → Context →
@@ -526,14 +538,21 @@ class PlayerController extends GetxController {
     // Surface the failure to the user — otherwise an unplayable song just
     // stops with no explanation. (e.g. YouTube reports the source video as
     // unavailable / removed / region-locked.)
-    final text = msg.trim().isEmpty ? "This song can't be played right now." : msg;
-    if (Get.isSnackbarOpen) Get.closeAllSnackbars();
-    Get.snackbar(
-      'Playback unavailable',
-      text,
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 3),
-    );
+    final text = msg.trim().isEmpty ? 'Try again in a moment.' : msg;
+    ActivityLog.add('Showed an error: $text');
+    showPlaybackError(text, onRetry: retryCurrent);
+  }
+
+  /// Play the current song again with a freshly resolved link.
+  void retryCurrent() {
+    final handler = audioHandler;
+    if (handler is! MyAudioHandler) return;
+    final index = handler.currentIndex;
+    if (index is! int || index < 0 || index >= handler.queue.value.length) {
+      return;
+    }
+    ActivityLog.add('Tapped Try again');
+    handler.customAction('playByIndex', {'index': index, 'newUrl': true});
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

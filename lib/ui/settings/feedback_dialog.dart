@@ -1,40 +1,53 @@
 // ui/settings/feedback_dialog.dart
 //
-// "Send feedback" form — name, a category, and a message, posted to Supabase
-// by FeedbackService. Styled to match update_dialog.dart (Gravity's dark
-// palette, AppRadius.xl corners, accent-tinted leading icon).
+// "Send feedback" sheet — name, a category, a message and (the user's choice)
+// recent app activity, posted to Supabase by FeedbackService. Opened from
+// Settings, and from a playback error's Report button with the category and a
+// first line already filled in.
 //
-// The category defaults to "Anything at all" so the form is never blocked on a
-// choice the user doesn't care to make — picking a category is a shortcut for
-// triage, not a question they must answer.
+// The category defaults to "Anything else" so the form is never blocked on a
+// choice the user doesn't care to make.
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../services/activity_log.dart';
 import '../../services/cloud/feedback_service.dart';
 import '../app_theme.dart';
+import '../widgets/app_sheet.dart';
 
-/// Shows the feedback form. Not barrier-dismissible while sending, so a tap
-/// outside can't discard a message mid-flight.
-void showFeedbackDialog() {
-  Get.dialog(const FeedbackDialogBody(), barrierColor: Colors.black54);
+void showFeedbackDialog({
+  FeedbackCategory category = FeedbackCategory.other,
+  String message = '',
+}) {
+  showAppSheet(FeedbackSheet(category: category, message: message));
 }
 
-/// The dialog itself. Public only so widget tests can pump it directly —
-/// callers should use [showFeedbackDialog].
-@visibleForTesting
-class FeedbackDialogBody extends StatefulWidget {
-  const FeedbackDialogBody({super.key});
+/// Public only so widget tests can pump it directly — callers should use
+/// [showFeedbackDialog].
+class FeedbackSheet extends StatefulWidget {
+  final FeedbackCategory category;
+  final String message;
+  const FeedbackSheet(
+      {super.key, this.category = FeedbackCategory.other, this.message = ''});
 
   @override
-  State<FeedbackDialogBody> createState() => _FeedbackDialogState();
+  State<FeedbackSheet> createState() => _FeedbackSheetState();
 }
 
-class _FeedbackDialogState extends State<FeedbackDialogBody> {
+class _FeedbackSheetState extends State<FeedbackSheet> {
   final _name = TextEditingController();
-  final _message = TextEditingController();
+  late final _message = TextEditingController(text: widget.message);
   final _messageFocus = FocusNode();
-  FeedbackCategory _category = FeedbackCategory.other;
+  late FeedbackCategory _category = widget.category;
+
+  /// Frozen when the sheet opens, so what "View" shows is exactly what is
+  /// sent, and time spent typing doesn't push the problem out of the log.
+  final String _logs = ActivityLog.export();
+
+  /// On for every category; the user can read it and switch it off first.
+  bool _includeLogs = true;
+
   bool _sending = false;
   String? _error;
 
@@ -54,9 +67,14 @@ class _FeedbackDialogState extends State<FeedbackDialogBody> {
     });
     try {
       await FeedbackService.submit(
-          name: _name.text, category: _category, message: _message.text);
+        name: _name.text,
+        category: _category,
+        message: _message.text,
+        logs: _includeLogs ? _logs : null,
+      );
       if (!mounted) return;
-      Get.back();
+      // Not Get.back(): that closes an open snackbar instead of this sheet.
+      Navigator.of(context).pop();
       Get.snackbar('Thanks!', 'Your feedback has been sent.',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: AppColors.card,
@@ -73,201 +91,220 @@ class _FeedbackDialogState extends State<FeedbackDialogBody> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppColors.card,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl)),
-      // Do NOT add MediaQuery.viewInsets here: Dialog already computes
-      // `viewInsets + insetPadding` internally, so adding the keyboard height
-      // again subtracts it twice and squashes the dialog to a sliver.
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          // Header and actions are pinned; only the fields scroll when the
-          // keyboard leaves too little room, so Send stays reachable without
-          // scrolling the form.
+    // Title, error and buttons are pinned; only the fields scroll when the
+    // keyboard leaves too little room, so Send stays reachable.
+    return AppSheet(children: [
+      Text('Send feedback', style: AppText.heading(size: 22)),
+      const SizedBox(height: 20),
+      Flexible(
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              _Field(
+                controller: _name,
+                enabled: !_sending,
+                hint: 'Your name',
+                maxLength: FeedbackService.maxNameLength,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _messageFocus.requestFocus(),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.accent.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                  for (final c in FeedbackCategory.values)
+                    _CategoryPill(
+                      category: c,
+                      selected: c == _category,
+                      onTap:
+                          _sending ? null : () => setState(() => _category = c),
                     ),
-                    child: const Icon(Icons.forum_rounded,
-                        color: AppColors.accent),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Send feedback', style: AppText.title(size: 18)),
-                        const SizedBox(height: 2),
-                        Text('Ideas, bugs, anything at all',
-                            style: AppText.subtitle()),
-                      ],
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 20),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Field(
-                        controller: _name,
-                        enabled: !_sending,
-                        hint: 'Your name',
-                        maxLength: FeedbackService.maxNameLength,
-                        textInputAction: TextInputAction.next,
-                        onSubmitted: (_) => _messageFocus.requestFocus(),
-                      ),
-                      const SizedBox(height: 16),
-                      Text('What is this about?', style: AppText.subtitle()),
-                      const SizedBox(height: 6),
-                      for (final c in FeedbackCategory.values)
-                        _CategoryOption(
-                          category: c,
-                          selected: _category,
-                          enabled: !_sending,
-                          onChanged: (v) => setState(() => _category = v),
-                        ),
-                      const SizedBox(height: 12),
-                      _Field(
-                        controller: _message,
-                        focusNode: _messageFocus,
-                        enabled: !_sending,
-                        hint: 'What would you like to tell us?',
-                        maxLength: FeedbackService.maxMessageLength,
-                        maxLines: 5,
-                        minLines: 3,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Sent with your app version and platform so we can look '
-                        'into it. Nothing about what you listen to is included.',
-                        style: AppText.caption(),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.error_outline_rounded,
-                                color: AppColors.accent, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(_error!,
-                                  style: AppText.subtitle(
-                                      color: AppColors.accent)),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+              _Field(
+                controller: _message,
+                focusNode: _messageFocus,
+                enabled: !_sending,
+                hint: _category == FeedbackCategory.bug
+                    ? 'What happened?'
+                    : 'What would you like to tell us?',
+                maxLength: FeedbackService.maxMessageLength,
+                maxLines: 6,
+                minLines: 4,
               ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: _sending ? null : () => Get.back(),
-                    child: Text('Cancel',
-                        style:
-                            AppText.button(color: AppColors.textSecondaryHi)),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _sending ? null : _send,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      disabledBackgroundColor: AppColors.elevated,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.pill)),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 22, vertical: 12),
-                    ),
-                    child: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: AppColors.white))
-                        : Text('Send',
-                            style: AppText.button(color: AppColors.white)),
-                  ),
-                ],
+              const SizedBox(height: 20),
+              _LogsRow(
+                value: _includeLogs,
+                onChanged:
+                    _sending ? null : (v) => setState(() => _includeLogs = v),
+                onView: () => showAppSheet(ActivitySheet(logs: _logs)),
               ),
             ],
           ),
         ),
       ),
-    );
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        Text(_error!, style: AppText.subtitle(color: AppColors.accent)),
+      ],
+      const SizedBox(height: 16),
+      SheetButton(label: 'Send', onTap: _send, busy: _sending),
+      const SizedBox(height: 4),
+      SheetTextButton(
+          label: 'Cancel',
+          onTap: _sending ? null : () => Navigator.of(context).pop()),
+    ]);
   }
 }
 
-/// One radio row. The whole row is the hit target, not just the 20px circle —
-/// a bare [Radio] is well under the 48dp minimum and is awkward on a phone.
-class _CategoryOption extends StatelessWidget {
+class _CategoryPill extends StatelessWidget {
   final FeedbackCategory category;
-  final FeedbackCategory selected;
-  final bool enabled;
-  final ValueChanged<FeedbackCategory> onChanged;
+  final bool selected;
+  final VoidCallback? onTap;
+  const _CategoryPill(
+      {required this.category, required this.selected, required this.onTap});
 
-  const _CategoryOption({
-    required this.category,
-    required this.selected,
-    required this.enabled,
-    required this.onChanged,
-  });
+  @override
+  Widget build(BuildContext context) => Semantics(
+        inMutuallyExclusiveGroup: true,
+        selected: selected,
+        button: true,
+        child: Material(
+          color: selected ? AppColors.surfaceSelected : AppColors.canvas,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (selected) ...[
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                        color: AppColors.accent, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Text(category.label,
+                    style: selected
+                        ? AppText.title(size: 14)
+                        : AppText.subtitle()),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _LogsRow extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final VoidCallback onView;
+  const _LogsRow(
+      {required this.value, required this.onChanged, required this.onView});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Include recent app activity',
+                    style: AppText.title(size: 14)),
+                const SizedBox(height: 4),
+                Text('Helps us find the problem. No song names or searches.',
+                    style: AppText.caption(color: AppColors.textSecondary)),
+                InkWell(
+                  onTap: onView,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text('View',
+                        style: AppText.caption(color: AppColors.textPrimary)
+                            .copyWith(
+                                decoration: TextDecoration.underline,
+                                fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          AppToggle(value: value, onChanged: onChanged),
+        ],
+      );
+}
+
+/// Exactly what "Include recent app activity" adds to the message.
+class ActivitySheet extends StatelessWidget {
+  final String logs;
+  const ActivitySheet({super.key, required this.logs});
 
   @override
   Widget build(BuildContext context) {
-    final isSelected = category == selected;
-    return InkWell(
-      onTap: enabled ? () => onChanged(category) : null,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          children: [
-            Radio<FeedbackCategory>(
-              value: category,
-              groupValue: selected,
-              onChanged: enabled ? (v) => onChanged(v!) : null,
-              activeColor: AppColors.accent,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            ),
-            const SizedBox(width: 6),
-            // Expanded, not a bare Text: "Anything at all" overflows the row
-            // on a narrow phone otherwise (caught by the dialog widget tests).
-            Expanded(
-              child: Text(
-                category.label,
-                style: AppText.title(
-                  size: 15,
-                  color:
-                      isSelected ? AppColors.white : AppColors.textSecondaryHi,
+    final lines = logs.isEmpty ? const <String>[] : logs.split('\n');
+    return AppSheet(children: [
+      Text('What will be sent', style: AppText.heading(size: 22)),
+      const SizedBox(height: 8),
+      Text(
+          'These steps are added to your feedback, and deleted after '
+          '30 days.',
+          style: AppText.subtitle()),
+      const SizedBox(height: 20),
+      Flexible(
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.canvas,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: lines.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child:
+                      Text('Nothing recorded yet.', style: AppText.subtitle()),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  // Newest at the bottom, like the log, and start there.
+                  reverse: true,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  itemCount: lines.length,
+                  itemBuilder: (_, i) => _line(lines[lines.length - 1 - i]),
                 ),
-              ),
-            ),
-          ],
         ),
+      ),
+      const SizedBox(height: 20),
+      SheetButton(label: 'Done', onTap: () => Navigator.of(context).pop()),
+    ]);
+  }
+
+  /// "21:04:12  Opened Search" (see ActivityEntry.toString).
+  Widget _line(String line) {
+    final split = line.indexOf('  ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          SizedBox(
+            width: 72,
+            child: Text(line.substring(0, split),
+                style: AppText.caption().copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+          ),
+          Expanded(
+            child: Text(line.substring(split + 2),
+                style: AppText.subtitle(color: AppColors.textPrimary)),
+          ),
+        ],
       ),
     );
   }
@@ -298,6 +335,10 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: BorderSide(color: color),
+        );
     return TextField(
       controller: controller,
       focusNode: focusNode,
@@ -307,28 +348,21 @@ class _Field extends StatelessWidget {
       maxLength: maxLength,
       textInputAction: textInputAction,
       onSubmitted: onSubmitted,
-      style: AppText.title(size: 15),
+      textCapitalization: TextCapitalization.sentences,
+      style: AppText.subtitle(size: 15, color: AppColors.textPrimary),
       cursorColor: AppColors.accent,
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: AppText.subtitle(color: AppColors.textTertiary),
         counterText: '', // length is a guard rail, not a writing prompt
         filled: true,
-        fillColor: AppColors.glassFill,
+        fillColor: AppColors.surfaceSelected,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.glassBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.glassBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.accent),
-        ),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: border(Colors.transparent),
+        enabledBorder: border(Colors.transparent),
+        disabledBorder: border(Colors.transparent),
+        focusedBorder: border(AppColors.accent),
       ),
     );
   }

@@ -8,13 +8,30 @@
 // on-device.
 //
 // The way out is to use clients that never emit an `n` parameter at all:
-// VISIONOS (Apple Vision Pro) and ANDROID_VR (Quest) hand back direct,
-// ready-to-play URLs. Metrolist and Musify independently converged on the same
-// choice, which is a good sign it is the durable one.
+//   • VISIONOS (Apple Vision Pro) — audio-only formats at full quality.
+//   • IOS_PRODUCER — needs neither a session nor a PO token, but only offers
+//     itag 18 (a 360p MP4 with ~96 kbps AAC inside): more data, lower quality,
+//     no loudness. Strictly the backup.
+// ANDROID_VR used to sit here too. YouTube now wants a PO token for it (URLs
+// come back "OK" and then 403), so it is gone; don't re-add it.
+//
+// ── "OK" does not mean playable ─────────────────────────────────────────────
+// YouTube buckets SESSIONS (visitorData) into experiments. In an affected one
+// `/player` still answers OK with normal-looking URLs, but googlevideo serves
+// only the first ~1 MB and 403s everything else, for every song, until the
+// visitorData changes. Because the app caches visitorData, one unlucky session
+// used to break playback on that phone permanently: each song resolved "OK",
+// failed in the player, was re-resolved, and buffered forever (Dec 2026).
+// Hence two rules, both load-bearing:
+//   1. [_isServed] checks a URL is really served before a client is accepted.
+//      It must ask for an OPEN-ENDED range: small ranges at the start succeed
+//      even in a blocked session.
+//   2. A refused session is replaced, not reused: see [_maxFreshSessions].
 //
 // PRIMARY path — call youtubei `/player` ourselves with those clients:
 //   • one small `sw.js_data` fetch for visitorData (cached by the caller, see
-//     MyAudioHandler.checkNGetUrl) plus one `/player` POST
+//     MyAudioHandler.checkNGetUrl) plus one `/player` POST and a header-only
+//     check of the resulting URL
 //   • NO 1.2 MB watch-page download, so it is fast and easy on rate limits
 //   • the response carries per-format `loudnessDb`, which volume_mixer.dart
 //     needs — youtube_explode_dart does not expose it
@@ -27,10 +44,13 @@
 // tracks, which volume_mixer already handles), so it is genuinely a fallback.
 //
 // If playback breaks again, suspect in this order: (1) the client version
-// strings below have gone stale — refresh them from Metrolist's
-// YouTubeClient.kt or Musify's youtube_explode_dart fork; (2) YouTube started
-// requiring a PO token for these clients too; (3) the `n` situation changed.
+// strings below have gone stale — refresh them from Metrolist's innertubex
+// repo (YouTubeClient.kt); (2) YouTube started requiring a PO token for these
+// clients too (look for "not served" in the [stream] logs); (3) the `n`
+// situation changed. Test from a PHONE on mobile data as well as a PC, and
+// with several visitorData values — one working session proves nothing.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -43,7 +63,7 @@ import '../util/log.dart';
 
 /// A youtubei client context. Only clients needing neither signature
 /// deciphering nor a PO token belong here — anything else yields URLs we cannot
-/// play. The ordering below is Metrolist's, which is field-proven.
+/// play.
 class _YtClient {
   final String name;
   final String version;
@@ -53,7 +73,6 @@ class _YtClient {
   final String osVersion;
   final String deviceMake;
   final String deviceModel;
-  final int? androidSdkVersion;
 
   const _YtClient({
     required this.name,
@@ -64,7 +83,6 @@ class _YtClient {
     required this.osVersion,
     required this.deviceMake,
     required this.deviceModel,
-    this.androidSdkVersion,
   });
 
   Map<String, dynamic> context(String? visitorData) => {
@@ -78,7 +96,6 @@ class _YtClient {
         'hl': 'en',
         'timeZone': 'UTC',
         'utcOffsetMinutes': 0,
-        if (androidSdkVersion != null) 'androidSdkVersion': androidSdkVersion,
         if (visitorData != null) 'visitorData': visitorData,
       };
 }
@@ -98,35 +115,23 @@ const _visionOs = _YtClient(
   deviceModel: 'RealityDevice17,1',
 );
 
-// Two ANDROID_VR builds on purpose: when Google retires one version string the
-// other has historically kept working. Same trick Metrolist uses.
-const _androidVr165 = _YtClient(
-  name: 'ANDROID_VR',
-  version: '1.65.10',
-  id: '28',
-  userAgent: 'com.google.android.apps.youtube.vr.oculus/1.65.10 '
-      '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
-  osName: 'Android',
-  osVersion: '12L',
-  deviceMake: 'Oculus',
-  deviceModel: 'Quest 3',
-  androidSdkVersion: 32,
+/// Backup: no session, PO token or deciphering needed, but muxed itag 18 only.
+const _iosProducer = _YtClient(
+  name: 'IOS_PRODUCER',
+  version: '0.10',
+  id: '92',
+  userAgent: 'com.google.ios.youtubeproducer/0.10 '
+      '(iPhone16,2; U; CPU iOS 18_6_2 like Mac OS X;)',
+  osName: 'iPhone',
+  osVersion: '18.6.2.22G100',
+  deviceMake: 'Apple',
+  deviceModel: 'iPhone16,2',
 );
 
-const _androidVr143 = _YtClient(
-  name: 'ANDROID_VR',
-  version: '1.43.32',
-  id: '28',
-  userAgent: 'com.google.android.apps.youtube.vr.oculus/1.43.32 '
-      '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
-  osName: 'Android',
-  osVersion: '12L',
-  deviceMake: 'Oculus',
-  deviceModel: 'Quest 3',
-  androidSdkVersion: 32,
-);
-
-const _clientChain = [_visionOs, _androidVr165, _androidVr143];
+/// How many brand-new sessions to try after the first one is refused. Roughly
+/// a third of fresh sessions were affected when this was written, so two more
+/// draws nearly always find a good one, and the good one is then cached.
+const _maxFreshSessions = 2;
 
 const _playerUrl =
     'https://www.youtube.com/youtubei/v1/player?prettyPrint=false';
@@ -159,14 +164,24 @@ class StreamProvider {
   });
 
   /// Resolve [videoId]. Pass a previously returned [visitorData] to skip the
-  /// sw.js_data round-trip.
+  /// sw.js_data round-trip. [client] is injectable for tests.
   static Future<StreamProvider> fetch(String videoId,
-      {String? visitorData}) async {
+      {String? visitorData, http.Client? client}) async {
+    final web = client ?? http.Client();
+    try {
+      return await _fetch(videoId, visitorData, web);
+    } finally {
+      if (client == null) web.close();
+    }
+  }
+
+  static Future<StreamProvider> _fetch(
+      String videoId, String? visitorData, http.Client web) async {
     logD('stream', 'fetch($videoId): requesting manifest…');
 
     var visitor = visitorData;
     if (visitor == null) {
-      visitor = await _fetchVisitorData();
+      visitor = await _fetchVisitorData(web);
       logD(
           'stream',
           'fetch($videoId): visitorData '
@@ -175,36 +190,43 @@ class StreamProvider {
 
     // ── Primary: direct youtubei /player ────────────────────────────────────
     var lastStatus = '';
-    for (final client in _clientChain) {
+
+    StreamProvider networkError() => StreamProvider(
+        playable: false,
+        statusMSG: 'Network error',
+        lastStatus: lastStatus,
+        visitorData: visitor);
+
+    // VISIONOS, replacing the session only when the failure is about the
+    // session rather than the video.
+    for (var replaced = 0;; replaced++) {
+      final _Attempt attempt;
       try {
-        final formats = await _playerFormats(videoId, client, visitor);
-        if (formats.isNotEmpty) {
-          logD(
-              'stream',
-              'fetch($videoId): OK via ${client.name} ${client.version} — '
-                  '${formats.length} audio formats '
-                  '(itags: ${formats.map((e) => e.itag).toList()})');
-          return StreamProvider(
-            playable: true,
-            statusMSG: 'OK',
-            audioFormats: formats,
-            visitorData: visitor,
-          );
-        }
-      } on _PlayerStatusException catch (e) {
-        lastStatus = e.status;
-        logD('stream',
-            'fetch($videoId): ${client.name} ${client.version} -> ${e.status}');
+        attempt = await _attempt(videoId, _visionOs, visitor, web);
       } on SocketException {
-        return StreamProvider(
-            playable: false,
-            statusMSG: 'Network error',
-            lastStatus: lastStatus,
-            visitorData: visitor);
-      } catch (e) {
-        logD('stream',
-            'fetch($videoId): ${client.name} failed — ${e.runtimeType}: $e');
+        return networkError();
       }
+      if (attempt.formats != null) return _ok(attempt.formats!, visitor);
+      if (attempt.status.isNotEmpty) lastStatus = attempt.status;
+      if (!attempt.sessionRefused || replaced >= _maxFreshSessions) break;
+
+      final fresh = await _fetchVisitorData(web);
+      if (fresh == null) break;
+      logD('stream', 'fetch($videoId): session refused — trying a fresh one');
+      visitor = fresh;
+    }
+
+    // Backup client. Its own UNPLAYABLE is never reported as the cause: it
+    // supports fewer videos than VISIONOS, and TrackRematchService rewrites the
+    // user's library on that status.
+    try {
+      final attempt = await _attempt(videoId, _iosProducer, visitor, web);
+      if (attempt.formats != null) return _ok(attempt.formats!, visitor);
+      if (lastStatus.isEmpty && attempt.status != 'UNPLAYABLE') {
+        lastStatus = attempt.status;
+      }
+    } on SocketException {
+      return networkError();
     }
 
     // ── Fallback: youtube_explode_dart (watch page = fuller session) ────────
@@ -219,7 +241,7 @@ class StreamProvider {
     // single bad track in a playlist snowballed into an IP-level rate limit.
     if (lastStatus == 'UNPLAYABLE') {
       logD('stream',
-          'fetch($videoId): all clients said UNPLAYABLE — definitive, '
+          'fetch($videoId): UNPLAYABLE — definitive, '
               'skipping the watch-page fallback');
       return StreamProvider(
         playable: false,
@@ -233,15 +255,75 @@ class StreamProvider {
         'stream',
         'fetch($videoId): direct path exhausted (last="$lastStatus") — '
             'falling back to youtube_explode_dart');
-    return _fetchViaExplode(videoId, visitor, lastStatus);
+    return _fetchViaExplode(videoId, visitor, lastStatus, web);
+  }
+
+  static StreamProvider _ok(List<Audio> formats, String? visitor) =>
+      StreamProvider(
+        playable: true,
+        statusMSG: 'OK',
+        audioFormats: formats,
+        visitorData: visitor,
+      );
+
+  /// One client, one session: ask for the formats, then check they are served.
+  /// Only [SocketException] escapes; every other failure is in the result.
+  static Future<_Attempt> _attempt(String videoId, _YtClient client,
+      String? visitor, http.Client web) async {
+    final label = 'fetch($videoId): ${client.name} ${client.version}';
+    try {
+      final formats = await _playerFormats(videoId, client, visitor, web);
+      if (formats.isEmpty) {
+        logD('stream', '$label -> OK but no direct URLs');
+        return const _Attempt.failed();
+      }
+      if (!await _isServed(formats, web)) {
+        logD('stream', '$label -> OK but URL not served');
+        return const _Attempt.failed(sessionRefused: true);
+      }
+      logD(
+          'stream',
+          '$label -> OK, ${formats.length} audio formats '
+              '(itags: ${formats.map((e) => e.itag).toList()})');
+      return _Attempt.ok(formats);
+    } on _PlayerStatusException catch (e) {
+      logD('stream', '$label -> ${e.status}');
+      return _Attempt.failed(status: e.status, sessionRefused: e.isBotCheck);
+    } on SocketException {
+      rethrow;
+    } catch (e) {
+      logD('stream', '$label failed — ${e.runtimeType}: $e');
+      return const _Attempt.failed();
+    }
+  }
+
+  /// Whether googlevideo will really hand over these streams. Reads only the
+  /// response headers. The range is open-ended on purpose: that is what the
+  /// player asks for, and a blocked session still serves short ranges.
+  /// Tests the largest format, since one under ~1 MB can pass when the rest
+  /// would not. Anything but a clear refusal counts as served, so a slow
+  /// network can't condemn a good session.
+  static Future<bool> _isServed(List<Audio> formats, http.Client web) async {
+    final largest = formats.reduce((a, b) => b.size > a.size ? b : a);
+    try {
+      final req = http.Request('GET', Uri.parse(largest.url))
+        ..headers['Range'] = 'bytes=0-';
+      final res = await web.send(req).timeout(const Duration(seconds: 8));
+      // Drop the body: cancelling closes the connection.
+      unawaited(res.stream.listen((_) {}, onError: (_) {}).cancel());
+      return res.statusCode < 400;
+    } catch (e) {
+      logD('stream', 'serve check inconclusive — ${e.runtimeType}: $e');
+      return true;
+    }
   }
 
   /// Anonymous session id. Without it YouTube answers LOGIN_REQUIRED for many
   /// tracks even when the client itself is accepted. Best-effort: a null result
   /// just means we try without one.
-  static Future<String?> _fetchVisitorData() async {
+  static Future<String?> _fetchVisitorData(http.Client web) async {
     try {
-      final res = await http.get(Uri.parse(_swJsDataUrl), headers: {
+      final res = await web.get(Uri.parse(_swJsDataUrl), headers: {
         'User-Agent': _visionOsUserAgent,
         'Content-Type': 'application/json',
       }).timeout(const Duration(seconds: 20));
@@ -260,8 +342,9 @@ class StreamProvider {
   /// the video (LOGIN_REQUIRED, UNPLAYABLE, …) so the caller tries the next
   /// client.
   static Future<List<Audio>> _playerFormats(
-      String videoId, _YtClient client, String? visitorData) async {
-    final res = await http
+      String videoId, _YtClient client, String? visitorData,
+      http.Client web) async {
+    final res = await web
         .post(
           Uri.parse(_playerUrl),
           headers: {
@@ -291,9 +374,8 @@ class StreamProvider {
     final status =
         (json['playabilityStatus'] as Map?)?['status']?.toString() ?? 'UNKNOWN';
 
-    final adaptive =
-        ((json['streamingData'] as Map?)?['adaptiveFormats'] as List?) ??
-            const [];
+    final streaming = json['streamingData'] as Map?;
+    final adaptive = (streaming?['adaptiveFormats'] as List?) ?? const [];
 
     final formats = <Audio>[];
     for (final raw in adaptive) {
@@ -316,8 +398,29 @@ class StreamProvider {
       ));
     }
 
+    // No audio-only formats: take itag 18, a small muxed MP4 whose AAC track
+    // the player can use on its own. Its bitrate/size describe the video too,
+    // so report the audio's ~96 kbps rather than mislead the quality picker.
+    if (formats.isEmpty) {
+      for (final raw in (streaming?['formats'] as List?) ?? const []) {
+        if (raw is! Map || raw['itag'] != 18) continue;
+        final url = raw['url']?.toString();
+        if (url == null || url.isEmpty) continue;
+        formats.add(Audio(
+          itag: 18,
+          audioCodec: Codec.mp4a,
+          bitrate: 96000,
+          duration: int.tryParse(raw['approxDurationMs']?.toString() ?? '') ?? 0,
+          loudnessDb: 0.0,
+          url: url,
+          size: 0,
+        ));
+      }
+    }
+
     if (formats.isEmpty && status != 'OK') {
-      throw _PlayerStatusException(status);
+      throw _PlayerStatusException(
+          status, (json['playabilityStatus'] as Map?)?['reason']?.toString());
     }
     return formats;
   }
@@ -325,34 +428,39 @@ class StreamProvider {
   /// Fallback resolver — same client preference, but routed through
   /// youtube_explode_dart so the watch page supplies a fuller session.
   static Future<StreamProvider> _fetchViaExplode(
-      String videoId, String? visitor, String lastStatus) async {
+      String videoId, String? visitor, String lastStatus,
+      http.Client web) async {
     final yt = yed.YoutubeExplode();
     try {
       final manifest = await yt.videos.streamsClient.getManifest(
         videoId,
-        ytClients: [_explodeVisionOs, yed.YoutubeApiClient.androidVr],
+        ytClients: [_explodeVisionOs],
       );
-      final audio = manifest.audioOnly;
-      logD('stream', 'fetch($videoId): fallback OK — ${audio.length} formats');
-      return StreamProvider(
-        playable: true,
-        statusMSG: 'OK',
-        visitorData: visitor,
-        audioFormats: audio
-            .map((e) => Audio(
-                  itag: e.tag,
-                  audioCodec:
-                      e.audioCodec.contains('mp') ? Codec.mp4a : Codec.opus,
-                  bitrate: e.bitrate.bitsPerSecond,
-                  duration: 0,
-                  // Not exposed by youtube_explode_dart. 0 dB means "unknown",
-                  // which volume_mixer treats as no attenuation.
-                  loudnessDb: 0.0,
-                  url: e.url.toString(),
-                  size: e.size.totalBytes,
-                ))
-            .toList(),
-      );
+      final formats = manifest.audioOnly
+          .map((e) => Audio(
+                itag: e.tag,
+                audioCodec:
+                    e.audioCodec.contains('mp') ? Codec.mp4a : Codec.opus,
+                bitrate: e.bitrate.bitsPerSecond,
+                duration: 0,
+                // Not exposed by youtube_explode_dart. 0 dB means "unknown",
+                // which volume_mixer treats as no attenuation.
+                loudnessDb: 0.0,
+                url: e.url.toString(),
+                size: e.size.totalBytes,
+              ))
+          .toList();
+      if (formats.isEmpty || !await _isServed(formats, web)) {
+        logD('stream', 'fetch($videoId): fallback URLs not served');
+        return StreamProvider(
+            playable: false,
+            statusMSG: 'YouTube is refusing this song right now — '
+                'try again in a moment',
+            lastStatus: lastStatus,
+            visitorData: visitor);
+      }
+      logD('stream', 'fetch($videoId): fallback OK — ${formats.length} formats');
+      return _ok(formats, visitor);
     } catch (e, st) {
       logD('stream', 'fetch($videoId): FALLBACK FAILED — ${e.runtimeType}: $e');
       logD('stream', st.toString());
@@ -427,6 +535,9 @@ class StreamProvider {
         'playable': playable,
         'statusMSG': statusMSG,
         'lastStatus': lastStatus,
+        // Marks URLs that passed [_isServed]. Cache entries written by older
+        // versions lack it and are re-resolved instead of trusted.
+        'verified': playable,
         'formats': rankedFormats.map((a) => a.toJson()).toList(),
         if (visitorData != null) 'visitorData': visitorData,
       };
@@ -450,10 +561,36 @@ const _explodeVisionOs = yed.YoutubeApiClient({
   },
 }, _playerUrl);
 
+/// Outcome of one client + session try. See [StreamProvider._attempt].
+class _Attempt {
+  /// Playable formats, or null when the attempt failed.
+  final List<Audio>? formats;
+
+  /// playabilityStatus behind a refusal, or ''.
+  final String status;
+
+  /// The failure is about the session, so a fresh visitorData may fix it.
+  final bool sessionRefused;
+
+  const _Attempt.ok(List<Audio> this.formats)
+      : status = '',
+        sessionRefused = false;
+  const _Attempt.failed({this.status = '', this.sessionRefused = false})
+      : formats = null;
+}
+
 /// YouTube refused the video for this client (LOGIN_REQUIRED, UNPLAYABLE, …).
 class _PlayerStatusException implements Exception {
   final String status;
-  const _PlayerStatusException(this.status);
+  final String? reason;
+  const _PlayerStatusException(this.status, [this.reason]);
+
+  /// "Sign in to confirm you're not a bot": the session isn't trusted.
+  /// Age-restricted and private videos are LOGIN_REQUIRED too, but that is
+  /// about the video, and no new session will change it.
+  bool get isBotCheck =>
+      status == 'LOGIN_REQUIRED' && (reason ?? '').contains('bot');
+
   @override
   String toString() => 'PlayerStatus($status)';
 }

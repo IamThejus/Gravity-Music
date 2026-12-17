@@ -46,7 +46,7 @@ class PlaylistDownloadService {
   static String? playbackUrlFor(String videoId) {
     final m = _tracks()[videoId] as Map?;
     final path = m?['path'] as String?;
-    if (path == null || !File(path).existsSync()) return null;
+    if (path == null || !isUsableAudioFile(path)) return null;
     return 'file://$path';
   }
 
@@ -58,7 +58,7 @@ class PlaylistDownloadService {
   static bool isResolvable(String videoId) {
     final m = _tracks()[videoId] as Map?;
     final path = m?['path'] as String?;
-    if (path != null && File(path).existsSync()) return true;
+    if (path != null && isUsableAudioFile(path)) return true;
     return DownloadService.playbackUrlFor(videoId) != null;
   }
 
@@ -132,6 +132,10 @@ class PlaylistDownloadService {
     final client = http.Client();
     try {
       final resp = await client.send(http.Request('GET', Uri.parse(audio.url)));
+      // Without this an error page is saved as a finished download.
+      if (resp.statusCode >= 400) {
+        throw Exception('Download refused (HTTP ${resp.statusCode})');
+      }
       final sink = part.openWrite();
       await for (final chunk in resp.stream) {
         sink.add(chunk);

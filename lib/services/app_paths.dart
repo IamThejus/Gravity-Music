@@ -37,6 +37,14 @@ void ensureMpvCacheDir() {
   if (!dir.existsSync()) dir.createSync(recursive: true);
 }
 
+/// Whether [path] is a downloaded track that can plausibly play. Older versions
+/// saved YouTube's (empty or tiny) refusal page as a finished download when a
+/// link was blocked; treating those as missing lets the track stream instead.
+bool isUsableAudioFile(String path) {
+  final stat = FileStat.statSync(path);
+  return stat.type == FileSystemEntityType.file && stat.size > 16 * 1024;
+}
+
 /// Base directory for app-persistent data, chosen per platform. The returned
 /// directory is guaranteed to exist.
 Future<Directory> appDataDirectory() async {

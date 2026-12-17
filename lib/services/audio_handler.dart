@@ -28,6 +28,7 @@ import '../services/playlist_download_service.dart';
 import '../podcast/services/podcast_download_service.dart';
 import '../services/library_service.dart';
 import '../services/playback_engine.dart';
+import '../services/playback_retry_guard.dart';
 import '../services/quality_prefs.dart';
 import '../services/queue_manager.dart';
 import '../services/stream_service.dart';
@@ -138,6 +139,9 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   // playbackState subject. The notification + lockscreen controls render
   // off this subject, so we must keep it current.
 
+  /// Stops the error recovery below from replaying a failing track forever.
+  final _retryGuard = PlaybackRetryGuard();
+
   void _notifyAboutPlaybackEvents() {
     _engine.player.playbackEventStream.listen(
       (PlaybackEvent event) {
@@ -168,8 +172,31 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       },
       onError: (Object e, StackTrace st) async {
         logD('handler', 'playbackEvent error — ${e.runtimeType}: $e '
-            '(index=$currentIndex) → re-fetching fresh URL');
-        // On any playback error, re-fetch a fresh URL (same recovery as HarmonyMusic)
+            '(index=$currentIndex)');
+        final idx = currentIndex;
+        if (idx is! int || idx < 0 || idx >= queue.value.length) return;
+
+        // Give up after a few tries instead of buffering forever.
+        if (!_retryGuard.shouldRetry(queue.value[idx].id)) {
+          logD('handler', 'giving up on ${queue.value[idx].id}');
+          const message = "This song won't play right now. "
+              'Try again in a moment.';
+          // stop(), as in the recovery below: clearing the source of a player
+          // that has just errored never completes. Keeping the source also
+          // lets the play button retry, with a fresh set of attempts.
+          await _engine.player.stop();
+          currentSongUrl = null;
+          _engine.setPhase(PlaybackPhase.error, reason: 'retries exhausted');
+          Get.find<PlayerController>().notifyError(message);
+          playbackState.add(playbackState.value.copyWith(
+            processingState: AudioProcessingState.error,
+            playing: false,
+            errorMessage: message,
+          ));
+          return;
+        }
+
+        // Re-fetch a fresh URL (same recovery as HarmonyMusic)
         final curPos = _engine.player.position;
         await _engine.player.stop();
         customAction('playByIndex', {'index': currentIndex, 'newUrl': true});
@@ -538,7 +565,11 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     // 1. Check if URL is cached and still valid
     if (urlCacheBox.containsKey(videoId) && !generateNewUrl) {
       final cached = urlCacheBox.get(videoId);
-      if (cached is Map && !_isUrlExpired(_cachedUrl(cached))) {
+      // 'verified' = the URL was checked when it was resolved. Entries from
+      // versions before that check may be links YouTube refuses to serve.
+      if (cached is Map &&
+          cached['verified'] == true &&
+          !_isUrlExpired(_cachedUrl(cached))) {
         final data = HMStreamingData.fromJson(Map<String, dynamic>.from(cached));
         data.setQualityPref(qualityPref);
         return data;

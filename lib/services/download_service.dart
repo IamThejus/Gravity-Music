@@ -58,7 +58,7 @@ class DownloadService {
   static String? playbackUrlFor(String videoId) {
     final m = _metaFor(videoId);
     final path = m?['path'] as String?;
-    if (path == null || !File(path).existsSync()) return null;
+    if (path == null || !isUsableAudioFile(path)) return null;
     return 'file://$path';
   }
 
@@ -121,6 +121,10 @@ class DownloadService {
     IOSink? sink;
     try {
       final resp = await client.send(http.Request('GET', Uri.parse(audio.url)));
+      // Without this an error page is saved as a finished download.
+      if (resp.statusCode >= 400) {
+        throw Exception('Download refused (HTTP ${resp.statusCode})');
+      }
       final total = resp.contentLength ?? audio.size;
       sink = part.openWrite();
       var received = 0;

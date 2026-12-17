@@ -55,7 +55,7 @@ class PodcastDownloadService {
   /// checkNGetUrl alongside the two music download stores.
   static String? playbackUrlFor(String episodeId) {
     final path = _metaFor(episodeId)?['path'] as String?;
-    if (path == null || !File(path).existsSync()) return null;
+    if (path == null || !isUsableAudioFile(path)) return null;
     return 'file://$path';
   }
 
@@ -101,6 +101,10 @@ class PodcastDownloadService {
     IOSink? sink;
     try {
       final resp = await client.send(http.Request('GET', Uri.parse(audio.url)));
+      // Without this an error page is saved as a finished download.
+      if (resp.statusCode >= 400) {
+        throw Exception('Download refused (HTTP ${resp.statusCode})');
+      }
       final total = resp.contentLength ?? audio.size;
       sink = part.openWrite();
       var received = 0;

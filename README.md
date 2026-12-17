@@ -85,7 +85,7 @@ Grab the latest build for your platform from the [**Releases**](https://github.c
 - **Community picks** — "Popular on Gravity" on Home, "More like this" in the queue, and a few community suggestions mixed into up next, all drawn from songs Gravity listeners keep in their playlists (see [Community recommendations](#community-recommendations))
 - **Search** — find songs, artists, and genres on YouTube Music, plus **album results**: open an album for its full tracklist, artwork and metadata, then play or shuffle it like any playlist
 - **Library** — liked songs, custom playlists, and offline downloads
-- **Offline playlists** — download an entire playlist for offline listening in the background, with progress and completion badges on the playlist tile
+- **Offline playlists** — download an entire playlist for offline listening while you keep using the app, with progress and completion badges on the playlist tile. If you close the app halfway, it carries on the next time you open it
 - **Playlist import** — import playlists from **YouTube / YouTube Music, Spotify, or Apple Music** links, running in the background while you keep listening. YouTube links import *exactly* (real video IDs, nothing guessed); Spotify and Apple tracks are matched by search
 - **Now Playing** — full-screen player with synced lyrics (current line highlighted), an Up next sheet that also shows what you've already played, shuffle/loop, sleep timer, and streaming quality toggle
 - **Background playback** — lock-screen and notification controls with high-resolution artwork, loudness normalization, an adjustable buffer size on Android (load up to 2 minutes ahead on patchy connections), and session restore across app restarts

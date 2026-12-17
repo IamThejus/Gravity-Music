@@ -9,13 +9,31 @@
 // Downloads run in the background; the user can keep listening/navigating. The
 // Library tile badge and the playlist-detail action both observe this.
 
-import 'package:get/get.dart';
+import 'dart:async';
+import 'dart:io';
 
+import 'package:get/get.dart';
+import 'package:http/http.dart' show ClientException;
+
+import '../services/activity_log.dart';
 import '../services/library_service.dart';
 import '../services/playlist_download_service.dart';
 import '../ui/app_theme.dart';
 
 class PlaylistDownloadController extends GetxController {
+  /// [fetch] and [isReady] are replaced in tests only.
+  PlaylistDownloadController({
+    Future<String> Function(LibraryTrack track)? fetch,
+    bool Function(String videoId)? isReady,
+  })  : _fetch = fetch ?? PlaylistDownloadService.downloadTrack,
+        _isReady = isReady ?? PlaylistDownloadService.isResolvable;
+
+  /// Saves a song and returns the videoId it was saved under.
+  final Future<String> Function(LibraryTrack track) _fetch;
+  final bool Function(String videoId) _isReady;
+
+  static const _giveUpAfter = 5;
+
   /// playlistId → 0..1 while a playlist download is in flight.
   final progress = <String, double>{}.obs;
 
@@ -42,49 +60,97 @@ class PlaylistDownloadController extends GetxController {
   /// Start (or resume) a background download of [pl]. Returns immediately if a
   /// download for this playlist is already running.
   Future<void> download(LocalPlaylist pl) async {
-    final id = pl.id;
-    if (isDownloading(id)) return;
-    final total = pl.tracks.length;
-    if (total == 0) return;
-
+    if (isDownloading(pl.id) || pl.tracks.isEmpty) return;
     PlaylistDownloadService.registerPlaylist(
-        id, pl.name, pl.tracks.map((t) => t.videoId).toList());
+        pl.id, pl.name, pl.tracks.map((t) => t.videoId).toList());
+    await _run(pl.id, pl.name, pl.tracks);
+  }
+
+  /// Carry on with downloads the app was closed in the middle of. Android ends
+  /// the app, and the download with it, when it's swiped away.
+  Future<void> resumeUnfinished() async {
+    for (final id in PlaylistDownloadService.unfinished()) {
+      final pl =
+          LibraryService.getPlaylists().firstWhereOrNull((p) => p.id == id);
+      if (pl == null || pl.tracks.isEmpty) {
+        PlaylistDownloadService.markFinished(id); // deleted or emptied since
+      } else {
+        await download(pl);
+      }
+    }
+  }
+
+  Future<void> _run(String id, String name, List<LibraryTrack> tracks) async {
     downloadedIds.remove(id);
+    ActivityLog.add('Playlist download started');
 
-    int doneCount() =>
-        pl.tracks.where((t) => PlaylistDownloadService.isResolvable(t.videoId)).length;
+    final ids = [for (final t in tracks) t.videoId];
+    final total = ids.length;
+    int ready() => ids.where(_isReady).length;
+    void report() => progress[id] = ready() / total;
 
-    progress[id] = doneCount() / total;
+    report();
+    var offline = false;
     try {
-      for (final t in pl.tracks) {
-        if (!PlaylistDownloadService.isResolvable(t.videoId)) {
+      // Twice: a song can fail on a momentary hiccup, or because Android
+      // paused the app halfway through it.
+      for (var pass = 0; pass < 2 && !offline; pass++) {
+        var failedInARow = 0;
+        for (var i = 0; i < total; i++) {
+          if (_isReady(ids[i])) continue;
           try {
-            await PlaylistDownloadService.downloadTrack(t);
-          } catch (_) {
-            // Skip a failed track; the playlist just won't be "fully" done.
+            ids[i] = await _fetch(tracks[i]);
+            failedInARow = 0;
+          } catch (e) {
+            ActivityLog.add(
+                'Playlist song failed: ${ActivityLog.describe(e)}');
+            // No connection: stop, and stay unfinished so it carries on next
+            // time. Songs that are merely unavailable don't count, or a run
+            // of them would block everything after it.
+            failedInARow = _isConnectionError(e) ? failedInARow + 1 : 0;
+            if (failedInARow >= _giveUpAfter) {
+              offline = true;
+              break;
+            }
           }
+          report();
         }
-        progress[id] = doneCount() / total;
       }
     } finally {
       progress.remove(id);
-      if (PlaylistDownloadService.isFullyDownloaded(id)) {
-        downloadedIds.add(id);
-        Get.snackbar('Playlist downloaded',
-            '“${pl.name}” is available offline',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: AppColors.card,
-            colorText: AppColors.white,
-            duration: const Duration(seconds: 2));
-      } else {
-        Get.snackbar('Download incomplete',
-            'Some songs in “${pl.name}” couldn’t be downloaded — tap download to retry',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: AppColors.card,
-            colorText: AppColors.white,
-            duration: const Duration(seconds: 3));
-      }
+      final saved = ready();
+      final complete = saved == total;
+      if (complete || !offline) PlaylistDownloadService.markFinished(id);
+      if (complete) downloadedIds.add(id);
+      ActivityLog.add(complete
+          ? 'Playlist download finished'
+          : 'Playlist download incomplete: $saved of $total');
+      _notify(
+        complete ? 'Playlist downloaded' : 'Download incomplete',
+        complete
+            ? '“$name” is available offline'
+            : offline
+                ? '$saved of $total songs saved. Check your connection, then '
+                    'tap download to continue'
+                : '$saved of $total songs saved. The rest couldn’t be '
+                    'downloaded right now',
+      );
     }
+  }
+
+  static bool _isConnectionError(Object e) =>
+      e is IOException ||
+      e is TimeoutException ||
+      e is ClientException ||
+      '$e'.contains('Network error'); // StreamProvider's own wording
+
+  void _notify(String title, String message) {
+    if (Get.context == null) return;
+    Get.snackbar(title, message,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.card,
+        colorText: AppColors.white,
+        duration: const Duration(seconds: 3));
   }
 
   /// Remove a playlist's offline copy (files + registry).

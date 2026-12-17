@@ -246,6 +246,10 @@ FlutterError.onError = (details) {
     NotificationService.configure();
 
     Get.find<StatusController>().start();
+
+    // After the restored song has had the connection to itself.
+    Future.delayed(const Duration(seconds: 5),
+        Get.find<PlaylistDownloadController>().resumeUnfinished);
     if (!firstLaunch) maybeAskForNotifications();
   });
 }

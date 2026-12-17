@@ -417,7 +417,8 @@ class _PlaylistDownloadAction extends StatelessWidget {
           } else {
             c.download(playlist);
             Get.snackbar('Downloading playlist',
-                '“${playlist.name}” is downloading in the background',
+                'Keep Gravity open until it’s done. If you close it, it '
+                'carries on next time.',
                 snackPosition: SnackPosition.BOTTOM,
                 backgroundColor: AppColors.card,
                 colorText: AppColors.white,

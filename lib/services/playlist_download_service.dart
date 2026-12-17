@@ -11,21 +11,19 @@
 //
 // Schema (DownloadsBox):
 //   'pdtracks'    → Map<videoId, {path, loudnessDb}>   flat file index
-//   'pdplaylists' → Map<playlistId, {name, videoIds:[...]}>  download intent
+//   'pdplaylists' → Map<playlistId, {name, videoIds:[...], unfinished}>
+//                   download intent; unfinished = resume it on next launch
 //
 // All file/Hive work is static & synchronous-ish here; reactive UI state lives
 // in PlaylistDownloadController.
 
 import 'dart:io';
-import 'dart:isolate';
 
-import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
-import '../models/hm_streaming_data.dart';
 import 'app_paths.dart';
-import 'background_task.dart';
 import 'download_service.dart';
+import 'download_source.dart';
 import 'library_service.dart';
 import 'stream_service.dart';
 
@@ -67,8 +65,41 @@ class PlaylistDownloadService {
 
   static void registerPlaylist(String id, String name, List<String> videoIds) {
     final pls = _playlists();
-    pls[id] = {'name': name, 'videoIds': videoIds};
+    pls[id] = {'name': name, 'videoIds': videoIds, 'unfinished': true};
     _putPlaylists(pls);
+  }
+
+  /// The run went through every song (whether or not all of them worked), so
+  /// there is nothing to resume.
+  static void markFinished(String id) {
+    final pls = _playlists();
+    final pl = pls[id] as Map?;
+    if (pl == null) return;
+    pls[id] = {...pl, 'unfinished': false};
+    _putPlaylists(pls);
+  }
+
+  /// Ids of playlists whose download was cut short by the app being closed.
+  static List<String> unfinished() => [
+        for (final e in _playlists().entries)
+          if ((e.value as Map)['unfinished'] == true) e.key.toString(),
+      ];
+
+  /// Keep registered playlists in step when a song's video is swapped, or the
+  /// playlist would count the old id as missing forever.
+  static void replaceVideoId(String oldId, String newId) {
+    final pls = _playlists();
+    var changed = false;
+    for (final id in pls.keys.toList()) {
+      final ids = _videoIds(id.toString());
+      if (!ids.contains(oldId)) continue;
+      changed = true;
+      pls[id] = {
+        ...pls[id] as Map,
+        'videoIds': {for (final v in ids) v == oldId ? newId : v}.toList(),
+      };
+    }
+    if (changed) _putPlaylists(pls);
   }
 
   static bool isRegistered(String id) => _playlists().containsKey(id);
@@ -113,18 +144,16 @@ class PlaylistDownloadService {
   /// file in the playlist-downloads dir, then record it in 'pdtracks'. Skips
   /// the network entirely if the track is already resolvable. Writes to a
   /// .part file and renames on success so a half-finished file is never used.
-  static Future<void> downloadTrack(LibraryTrack track) async {
-    final videoId = track.videoId;
-    if (isResolvable(videoId)) return;
+  ///
+  /// Returns the videoId it was saved under, which differs from the track's
+  /// own when YouTube no longer serves that video.
+  static Future<String> downloadTrack(LibraryTrack track) async {
+    if (isResolvable(track.videoId)) return track.videoId;
 
-    final token = RootIsolateToken.instance!;
-    final json = await Isolate.run(() => getStreamInfo(videoId, token));
-    final data = HMStreamingData.fromJson(json);
-    if (!data.playable || data.audio == null) {
-      throw Exception(
-          data.statusMSG.isEmpty ? 'Stream unavailable' : data.statusMSG);
-    }
-    final audio = data.audio!;
+    final source = await findDownloadSource(track);
+    final audio = source.audio;
+    final videoId = source.track.videoId;
+    if (isResolvable(videoId)) return videoId;
 
     final dir = await _dir();
     final file = File('$dir/$videoId.m4a');
@@ -132,13 +161,15 @@ class PlaylistDownloadService {
 
     final client = http.Client();
     try {
-      final resp = await client.send(audioDownloadRequest(audio.url));
+      final resp = await client
+          .send(audioDownloadRequest(audio.url))
+          .timeout(downloadStall);
       // Without this an error page is saved as a finished download.
       if (resp.statusCode >= 400) {
         throw Exception('Download refused (HTTP ${resp.statusCode})');
       }
       final sink = part.openWrite();
-      await for (final chunk in resp.stream) {
+      await for (final chunk in resp.stream.timeout(downloadStall)) {
         sink.add(chunk);
       }
       await sink.flush();
@@ -155,6 +186,7 @@ class PlaylistDownloadService {
     final tracks = _tracks();
     tracks[videoId] = {'path': file.path, 'loudnessDb': audio.loudnessDb};
     _putTracks(tracks);
+    return videoId;
   }
 
   // ── Remove a playlist's offline copy ─────────────────────────────────────────

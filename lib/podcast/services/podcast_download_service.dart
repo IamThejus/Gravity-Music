@@ -101,7 +101,9 @@ class PodcastDownloadService {
     final client = http.Client();
     IOSink? sink;
     try {
-      final resp = await client.send(audioDownloadRequest(audio.url));
+      final resp = await client
+          .send(audioDownloadRequest(audio.url))
+          .timeout(downloadStall);
       // Without this an error page is saved as a finished download.
       if (resp.statusCode >= 400) {
         throw Exception('Download refused (HTTP ${resp.statusCode})');
@@ -109,7 +111,7 @@ class PodcastDownloadService {
       final total = resp.contentLength ?? audio.size;
       sink = part.openWrite();
       var received = 0;
-      await for (final chunk in resp.stream) {
+      await for (final chunk in resp.stream.timeout(downloadStall)) {
         if (isCancelled?.call() ?? false) throw const PodcastDownloadCancelled();
         sink.add(chunk);
         received += chunk.length;

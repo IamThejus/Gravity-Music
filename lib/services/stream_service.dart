@@ -65,6 +65,10 @@ import '../util/log.dart';
 http.Request audioDownloadRequest(String url) =>
     http.Request('GET', Uri.parse(url))..headers['Range'] = 'bytes=0-';
 
+/// How long a download may go without receiving anything before it counts as
+/// failed. Without a limit one dead connection holds up a playlist forever.
+const downloadStall = Duration(seconds: 30);
+
 // ── youtubei clients ────────────────────────────────────────────────────────
 
 /// A youtubei client context. Only clients needing neither signature

@@ -14,14 +14,11 @@
 //                                 path, loudnessDb}
 
 import 'dart:io';
-import 'dart:isolate';
 
-import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
-import '../models/hm_streaming_data.dart';
 import 'app_paths.dart';
-import 'background_task.dart';
+import 'download_source.dart';
 import 'library_service.dart';
 import 'stream_service.dart';
 
@@ -102,17 +99,9 @@ class DownloadService {
     void Function(double progress)? onProgress,
     bool Function()? isCancelled,
   }) async {
-    final videoId = track.videoId;
-
-    // Resolve a fresh stream URL off the UI thread.
-    final token = RootIsolateToken.instance!;
-    final json = await Isolate.run(() => getStreamInfo(videoId, token));
-    final data = HMStreamingData.fromJson(json);
-    if (!data.playable || data.audio == null) {
-      throw Exception(
-          data.statusMSG.isEmpty ? 'Stream unavailable' : data.statusMSG);
-    }
-    final audio = data.audio!;
+    final source = await findDownloadSource(track);
+    final audio = source.audio;
+    final videoId = source.track.videoId; // may be a replacement
 
     final dir = await _downloadsDir();
     final file = File('$dir/$videoId.m4a');
@@ -121,7 +110,9 @@ class DownloadService {
     final client = http.Client();
     IOSink? sink;
     try {
-      final resp = await client.send(audioDownloadRequest(audio.url));
+      final resp = await client
+          .send(audioDownloadRequest(audio.url))
+          .timeout(downloadStall);
       // Without this an error page is saved as a finished download.
       if (resp.statusCode >= 400) {
         throw Exception('Download refused (HTTP ${resp.statusCode})');
@@ -129,7 +120,7 @@ class DownloadService {
       final total = resp.contentLength ?? audio.size;
       sink = part.openWrite();
       var received = 0;
-      await for (final chunk in resp.stream) {
+      await for (final chunk in resp.stream.timeout(downloadStall)) {
         // Abort mid-stream if the user cancelled. The catch below deletes the
         // partial file and the exception propagates as a cancellation.
         if (isCancelled?.call() ?? false) {
@@ -154,7 +145,7 @@ class DownloadService {
       client.close();
     }
 
-    _saveMeta(track, file.path, audio.loudnessDb);
+    _saveMeta(source.track, file.path, audio.loudnessDb);
     onProgress?.call(1.0);
   }
 }

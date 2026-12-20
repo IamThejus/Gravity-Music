@@ -1,5 +1,5 @@
 // main.dart
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -78,7 +78,9 @@ void main() async {
   // which throws on Linux desktop (xdg-user-dir). Init explicitly from the
   // platform-correct base dir instead — on mobile this is the documents dir,
   // identical to initFlutter()'s behaviour.
-  Hive.init((await appDataDirectory()).path);
+  final dataDir = (await appDataDirectory()).path;
+  ActivityLog.persistTo(File('$dataDir/activity_log.json'));
+  Hive.init(dataDir);
   // Open boxes in parallel — they're independent, so awaiting them one at a
   // time just serialises disk IO on the cold-start critical path.
   await Future.wait([

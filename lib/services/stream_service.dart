@@ -270,13 +270,16 @@ class StreamProvider {
     // Escalating anyway cost ~19s per attempt and a full 1.2MB watch-page
     // fetch for a video that was never going to play, which is exactly how a
     // single bad track in a playlist snowballed into an IP-level rate limit.
-    if (lastStatus == 'UNPLAYABLE') {
+    // An age restriction is about the video in exactly the same way.
+    if (lastStatus == 'UNPLAYABLE' || lastStatus == ageRestricted) {
       logD('stream',
-          'fetch($videoId): UNPLAYABLE — definitive, '
+          'fetch($videoId): $lastStatus — definitive, '
               'skipping the watch-page fallback');
       return StreamProvider(
         playable: false,
-        statusMSG: 'This track is unavailable',
+        statusMSG: lastStatus == ageRestricted
+            ? _needsSignIn
+            : 'This track is unavailable',
         lastStatus: lastStatus,
         visitorData: visitor,
       );
@@ -288,8 +291,26 @@ class StreamProvider {
             'falling back to youtube_explode_dart');
     final last = await _fetchViaExplode(videoId, visitor, lastStatus, web);
     trace.add('Last resort: ${last.playable ? 'OK' : 'failed'}');
+    if (!last.playable && lastStatus == signInRequired) {
+      return StreamProvider(
+        playable: false,
+        statusMSG: _needsSignIn,
+        lastStatus: lastStatus,
+        visitorData: visitor,
+      );
+    }
     return last;
   }
+
+  /// [lastStatus] values for a LOGIN_REQUIRED that is about the video, not the
+  /// session: only a signed-in account could play it, and the app has none.
+  static const ageRestricted = 'AGE_RESTRICTED';
+
+  /// Mostly private videos ("Please sign in").
+  static const signInRequired = 'SIGN_IN_REQUIRED';
+
+  static const _needsSignIn =
+      "This song needs a YouTube sign-in, so Gravity can't play it.";
 
   static StreamProvider _ok(List<Audio> formats, String? visitor) =>
       StreamProvider(
@@ -327,8 +348,8 @@ class StreamProvider {
       return _Attempt.ok(formats);
     } on _PlayerStatusException catch (e) {
       logD('stream', '$label -> ${e.status}');
-      trace.add('$source: ${e.status}${e.isBotCheck ? ' (bot check)' : ''}');
-      return _Attempt.failed(status: e.status, sessionRefused: e.isBotCheck);
+      trace.add('$source: ${e.cause}${e.isBotCheck ? ' (bot check)' : ''}');
+      return _Attempt.failed(status: e.cause, sessionRefused: e.isBotCheck);
     } on SocketException {
       rethrow;
     } catch (e) {
@@ -633,6 +654,16 @@ class _PlayerStatusException implements Exception {
   /// about the video, and no new session will change it.
   bool get isBotCheck =>
       status == 'LOGIN_REQUIRED' && (reason ?? '').contains('bot');
+
+  /// [status], with LOGIN_REQUIRED split by what it is actually about. Requests
+  /// are sent with hl=en, so the wording is always English.
+  String get cause {
+    final why = reason ?? '';
+    if (status != 'LOGIN_REQUIRED' || isBotCheck || why.isEmpty) return status;
+    return RegExp(r'\bage\b').hasMatch(why)
+        ? StreamProvider.ageRestricted
+        : StreamProvider.signInRequired;
+  }
 
   @override
   String toString() => 'PlayerStatus($status)';

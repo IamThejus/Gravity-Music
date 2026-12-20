@@ -9,10 +9,12 @@ import '../services/audio_handler.dart';
 import '../services/autoplay_orchestrator.dart';
 import '../services/library_service.dart';
 import '../services/listening_history_service.dart';
+import '../services/loading_watchdog.dart';
 import '../services/quality_prefs.dart';
 import '../services/recommendation_service.dart';
 import '../services/thumb_util.dart';
 import '../shared/media_domain.dart';
+import '../ui/app_theme.dart';
 import '../ui/notices/playback_error.dart';
 
 class ProgressBarState {
@@ -70,11 +72,25 @@ class PlayerController extends GetxController {
   /// Watermark-driven queue refill. Created in onInit, stopped in onClose.
   late final AutoplayOrchestrator _autoplay;
 
+  late final _watchdog = LoadingWatchdog(() {
+    ActivityLog.add('Still loading');
+    showPlaybackError(
+        'Your connection may be slow, or YouTube may not be answering.',
+        title: 'This is taking a while',
+        onRetry: retryCurrent);
+  });
+
   @override
   void onInit() {
     _loadSearchHistory();
 
     audioHandler.mediaItem.listen((item) {
+      if (item?.id != currentSong.value?.id) {
+        _watchdog.cancel();
+        if (item != null && buttonState.value == PlayButtonState.loading) {
+          _watchdog.loading();
+        }
+      }
       currentSong.value = item;
       if (item != null) {
         isCurrentSongLiked.value = LibraryService.isLiked(item.id);
@@ -106,6 +122,15 @@ class PlayerController extends GetxController {
         newButtonState = PlayButtonState.playing;
       }
       buttonState.value = newButtonState;
+      switch (newButtonState) {
+        case PlayButtonState.loading:
+          // The player also reports "loading" before anything was ever chosen.
+          if (currentSong.value != null) _watchdog.loading();
+        case PlayButtonState.paused:
+          _watchdog.paused();
+        case PlayButtonState.playing:
+          _watchdog.cancel();
+      }
     });
 
     AudioService.position.listen((pos) {
@@ -159,6 +184,7 @@ class PlayerController extends GetxController {
     _autoplay.stop();
     _sleepTimer?.cancel();
     _volumeSaveTimer?.cancel();
+    _watchdog.cancel();
     super.onClose();
   }
 
@@ -533,17 +559,33 @@ class PlayerController extends GetxController {
     } catch (_) {}
   }
 
-  void notifyError(String msg) {
+  /// [canRetry] is false when YouTube refuses the song itself.
+  void notifyError(String msg, {bool canRetry = true}) {
     errorMessage.value = msg;
     // Surface the failure to the user — otherwise an unplayable song just
     // stops with no explanation. (e.g. YouTube reports the source video as
     // unavailable / removed / region-locked.)
     final text = msg.trim().isEmpty ? 'Try again in a moment.' : msg;
     ActivityLog.add('Showed an error: $text');
-    showPlaybackError(text, onRetry: retryCurrent);
+    showPlaybackError(text,
+        title: canRetry
+            ? "This song won't play right now"
+            : "This song can't be played",
+        onRetry: canRetry ? retryCurrent : null);
   }
 
-  /// Play the current song again with a freshly resolved link.
+  /// The queue moved past a song YouTube refuses.
+  void notifySkipped(String title) {
+    if (Get.context == null) return;
+    Get.snackbar('Skipped a song', "YouTube won't let Gravity play “$title”",
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.card,
+        colorText: AppColors.white,
+        duration: const Duration(seconds: 3));
+  }
+
+  /// Play the current song again, from the same point, with a freshly resolved
+  /// link.
   void retryCurrent() {
     final handler = audioHandler;
     if (handler is! MyAudioHandler) return;
@@ -552,7 +594,11 @@ class PlayerController extends GetxController {
       return;
     }
     ActivityLog.add('Tapped Try again');
-    handler.customAction('playByIndex', {'index': index, 'newUrl': true});
+    handler.customAction('playByIndex', {
+      'index': index,
+      'newUrl': true,
+      'reset': true,
+    });
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

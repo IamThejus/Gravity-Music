@@ -14,9 +14,10 @@
 //
 // Two rules keep it honest:
 //
-//   • Only UNPLAYABLE triggers a re-match. A rate limit or a network error
-//     says nothing about the video, and searching for alternatives while
-//     YouTube is already refusing requests makes things strictly worse.
+//   • Only a refusal of the video itself (UNPLAYABLE, age-restricted, private)
+//     triggers a re-match. A rate limit or a network error says nothing about
+//     the video, and searching for alternatives while YouTube is already
+//     refusing requests makes things strictly worse.
 //   • A candidate is only accepted once it has actually RESOLVED. Searching
 //     alone proves nothing — the whole failure mode being repaired is a
 //     search result that doesn't play. The resolved stream is handed back so
@@ -28,6 +29,7 @@
 
 import '../models/hm_streaming_data.dart';
 import '../util/log.dart';
+import 'stream_service.dart';
 import 'thumb_util.dart';
 import 'yt_music_service.dart';
 
@@ -76,7 +78,13 @@ class TrackRematchService {
 
   /// True when [lastStatus] means "this video is unavailable" as opposed to
   /// "we couldn't reach YouTube right now". Only the former is worth repairing.
-  static bool shouldRematch(String lastStatus) => lastStatus == 'UNPLAYABLE';
+  ///
+  /// Should a sign-in refusal turn out to be about the session after all, the
+  /// candidates are refused too and nothing is replaced.
+  static bool shouldRematch(String lastStatus) =>
+      lastStatus == 'UNPLAYABLE' ||
+      lastStatus == StreamProvider.ageRestricted ||
+      lastStatus == StreamProvider.signInRequired;
 
   /// Look for a playable stand-in for [badVideoId].
   ///
@@ -132,6 +140,11 @@ class TrackRematchService {
       return null;
     }
 
+    // Only a real answer is worth remembering. searchSongs returns an empty
+    // list when the request fails, and a candidate can fail for lack of a
+    // connection: a download cut off by Android would otherwise leave its
+    // song marked as hopeless until the app is restarted.
+    var conclusive = hits.isNotEmpty;
     var tried = 0;
     for (final hit in hits) {
       if (tried >= maxCandidates) break;
@@ -155,16 +168,18 @@ class TrackRematchService {
             stream: stream,
           );
         }
+        if (!shouldRematch(stream.lastStatus)) conclusive = false;
         logD('rematch',
             '$badVideoId: candidate ${hit.videoId} not playable '
             '(${stream.lastStatus.isEmpty ? stream.statusMSG : stream.lastStatus})');
       } catch (e) {
+        conclusive = false;
         logD('rematch', '$badVideoId: candidate ${hit.videoId} threw — $e');
       }
     }
 
     logD('rematch', '$badVideoId: no working replacement found');
-    _giveUp.add(badVideoId);
+    if (conclusive) _giveUp.add(badVideoId);
     return null;
   }
 

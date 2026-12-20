@@ -47,6 +47,18 @@ void main() {
     expect(find.byType(PlaybackErrorCard), findsNothing);
   });
 
+  testWidgets('a song that can never play offers no Try again', (tester) async {
+    await start(tester);
+    showPlaybackError('It needs a sign-in',
+        title: "This song can't be played", onRetry: null);
+    await settle(tester);
+    expect(find.text("This song can't be played"), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    expect(find.text('Report'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    await settle(tester);
+  });
+
   testWidgets('it leaves by itself, and the next one still works',
       (tester) async {
     await start(tester);

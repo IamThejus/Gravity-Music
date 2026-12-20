@@ -143,7 +143,7 @@ The full definition is public and auditable: the "Community recommendations" sec
 | `app_version`, `platform` | so a bug can be matched to a build |
 | `logs` | **only if "Include recent app activity" is on**: the app's last steps, to help find the problem |
 
-"Include recent app activity" is on by default, and you can switch it off before sending. Tap **View** to read exactly what would be sent. It lists steps with times, such as `21:04:12  Opened Search` or `21:04:20  Main source: link refused (403)`, and covers the last five minutes or the last 100 steps, whichever is more. It is kept only in memory until you send it, and it is deleted from the server after 30 days. Code: [`lib/services/activity_log.dart`](lib/services/activity_log.dart).
+"Include recent app activity" is on by default, and you can switch it off before sending. Tap **View** to read exactly what would be sent. It lists steps with times, such as `21:04:12  Opened Search` or `21:04:20  Main source: link refused (403)`, and covers the last five minutes or the last 100 steps, whichever is more. It stays on your device until you send it. Steps from up to an hour before the app was closed are kept too, so you can still report a problem after restarting. It is deleted from the server after 30 days. Code: [`lib/services/activity_log.dart`](lib/services/activity_log.dart).
 
 It never includes your listening history, what's playing, song names, searches, video IDs, links or your account. Submissions go to a table the app can only add to: the public key can't read anyone's feedback back, and each install is limited to 5 submissions an hour. Only the maintainer reads them. Code: [`lib/services/cloud/feedback_service.dart`](lib/services/cloud/feedback_service.dart).
 

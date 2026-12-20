@@ -22,18 +22,24 @@ void _close() {
   c?.close();
 }
 
-void showPlaybackError(String message, {required VoidCallback onRetry}) {
+/// Without [onRetry] there is no Try again: trying again can't help.
+void showPlaybackError(String message,
+    {String title = "This song won't play right now",
+    required VoidCallback? onRetry}) {
   _close();
   // Nothing to report when the phone is offline, and it couldn't be sent.
   final offline = message == 'Network error';
   late final SnackbarController card;
   card = SnackbarController(GetSnackBar(
     messageText: PlaybackErrorCard(
+      title: title,
       message: offline ? 'Check your internet connection.' : message,
-      onRetry: () {
-        _close();
-        onRetry();
-      },
+      onRetry: onRetry == null
+          ? null
+          : () {
+              _close();
+              onRetry();
+            },
       onReport: offline
           ? null
           : () {
@@ -65,13 +71,15 @@ void showPlaybackError(String message, {required VoidCallback onRetry}) {
 }
 
 class PlaybackErrorCard extends StatelessWidget {
+  final String title;
   final String message;
-  final VoidCallback onRetry;
 
-  /// Null hides the Report button.
+  /// Null hides the button, here and for [onReport].
+  final VoidCallback? onRetry;
   final VoidCallback? onReport;
   const PlaybackErrorCard(
       {super.key,
+      required this.title,
       required this.message,
       required this.onRetry,
       required this.onReport});
@@ -81,14 +89,16 @@ class PlaybackErrorCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("This song won't play right now", style: AppText.title(size: 15)),
+          Text(title, style: AppText.title(size: 15)),
           const SizedBox(height: 4),
           Text(message, style: AppText.subtitle()),
           const SizedBox(height: 14),
           Row(children: [
-            SmallPill(label: 'Try again', onTap: onRetry),
-            if (onReport != null) ...[
+            if (onRetry != null) ...[
+              SmallPill(label: 'Try again', onTap: onRetry!),
               const SizedBox(width: 8),
+            ],
+            if (onReport != null)
               TextButton(
                 onPressed: onReport,
                 style: TextButton.styleFrom(
@@ -96,7 +106,6 @@ class PlaybackErrorCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16)),
                 child: Text('Report', style: AppText.button()),
               ),
-            ],
           ]),
         ],
       );

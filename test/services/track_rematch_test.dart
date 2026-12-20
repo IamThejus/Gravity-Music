@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saragama/models/hm_streaming_data.dart';
+import 'package:saragama/services/stream_service.dart';
 import 'package:saragama/services/track_rematch_service.dart';
 import 'package:saragama/services/yt_music_service.dart';
 
@@ -24,8 +25,14 @@ void main() {
   setUp(TrackRematchService.resetForTest);
 
   group('shouldRematch', () {
-    test('only a definitive UNPLAYABLE is worth repairing', () {
-      expect(TrackRematchService.shouldRematch('UNPLAYABLE'), isTrue);
+    test('a refusal of the video itself is worth repairing', () {
+      for (final s in [
+        'UNPLAYABLE',
+        StreamProvider.ageRestricted,
+        StreamProvider.signInRequired
+      ]) {
+        expect(TrackRematchService.shouldRematch(s), isTrue, reason: s);
+      }
     });
 
     test('a rate limit or network failure says nothing about the video', () {
@@ -171,6 +178,31 @@ void main() {
       expect(await attempt(), isNull);
       expect(await attempt(), isNull);
       expect(searches, 1, reason: 'second play must not re-search');
+    });
+
+    test('a lost connection is not remembered as "no replacement"', () async {
+      // Android cuts the network when the app leaves the screen. The search
+      // then comes back empty, or the candidate fails for the same reason.
+      var online = false;
+      for (final searchFails in [true, false]) {
+        online = false;
+        Future<RematchResult?> attempt() => TrackRematchService.find(
+              title: 'Song',
+              artist: '',
+              badVideoId: 'DEAD0000001',
+              search: (_) async => !online && searchFails
+                  ? const []
+                  : [_song('CAND0000001', 'Song')],
+              resolve: (_) async => online
+                  ? _ok()
+                  : HMStreamingData(
+                      playable: false, statusMSG: 'Network error'),
+            );
+        expect(await attempt(), isNull);
+        online = true;
+        expect((await attempt())?.videoId, 'CAND0000001',
+            reason: 'searchFails: $searchFails');
+      }
     });
 
     test('concurrent callers share one repair', () async {

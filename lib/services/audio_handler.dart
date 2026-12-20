@@ -36,6 +36,7 @@ import '../services/stream_service.dart';
 import '../services/thumb_util.dart';
 import '../services/track_rematch_service.dart';
 import '../controllers/player_controller.dart';
+import '../shared/media_domain.dart';
 import '../ui/ui_helpers.dart';
 import '../util/log.dart';
 
@@ -72,7 +73,7 @@ bool _isUrlExpired(String url) {
 
 class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   dynamic currentIndex;
-  late String? currentSongUrl;
+  String? currentSongUrl;
 
   /// Playback mode flag (loop ONE track on natural end). Orthogonal to the
   /// queue-loop flag (which lives on QueueManager). Persisted in Hive.
@@ -187,6 +188,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
           // stop(), as in the recovery below: clearing the source of a player
           // that has just errored never completes. Keeping the source also
           // lets the play button retry, with a fresh set of attempts.
+          _resumeAt = _engine.player.position;
           await _engine.player.stop();
           currentSongUrl = null;
           _engine.setPhase(PlaybackPhase.error, reason: 'retries exhausted');
@@ -201,10 +203,20 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
 
         // Re-fetch a fresh URL (same recovery as HarmonyMusic)
         ActivityLog.add('Retrying the song');
-        final curPos = _engine.player.position;
+        // `playing` is what the user asked for, and an error leaves it alone.
+        // False here means the song restored at launch went bad before anyone
+        // pressed play: get it ready again, but don't start the music.
+        final wasPlaying = _engine.player.playing;
+        final position = _engine.player.position;
+        final startAt =
+            wasPlaying || position > Duration.zero ? position : _resumeAt;
         await _engine.player.stop();
-        customAction('playByIndex', {'index': currentIndex, 'newUrl': true});
-        await _engine.player.seek(curPos, index: 0);
+        customAction('playByIndex', {
+          'index': idx,
+          'newUrl': true,
+          'startAt': startAt,
+          'autoplay': wasPlaying,
+        });
       },
     );
   }
@@ -264,6 +276,10 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     _queueMgr.onItemsAdded([item]);
     final newQueue = queue.value..add(item);
     queue.add(newQueue);
+    // The current song had nothing after it to prepare until now.
+    if (currentSongUrl != null && peekNextItem()?.id == item.id) {
+      _prefetchNext();
+    }
   }
 
   @override
@@ -289,7 +305,9 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   @override
   Future<void> play() async {
     if (currentSongUrl == null) {
-      await customAction('playByIndex', {'index': currentIndex});
+      if (currentIndex is! int) return; // nothing has been loaded yet
+      await customAction(
+          'playByIndex', {'index': currentIndex, 'startAt': _resumeAt});
       return;
     }
     await _engine.player.play();
@@ -330,7 +348,8 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       // position): while it is stalled on a bad connection that never
       // finishes, so Next did nothing, and when it did finish the index could
       // belong to a queue replaced since.
-      await customAction('playByIndex', {'index': index});
+      await customAction(
+          'playByIndex', {'index': index, 'skipRefused': true});
       return;
     }
     // Queue exhausted. Behavior depends on what triggered the skip:
@@ -399,8 +418,10 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   }
 
   // ── Prefetch next song URL ────────────────────────────────────────────────
-  // Called after playByIndex so the next song's URL is already in Hive
-  // cache when the user skips or the song ends — zero loading delay.
+  // Called as a song starts so the next one's URL is already in Hive cache when
+  // the user skips or the song ends — zero loading delay. Doing it early also
+  // matters with the screen off, where Android may cut the app's connection in
+  // the gap between two songs.
 
   // Resolution failures are usually YouTube pushing back on this IP, not a
   // problem with one specific track. Prefetching straight through a failure is
@@ -431,7 +452,11 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     try {
       ActivityLog.add('Preparing the next song');
       final data = await checkNGetUrl(videoId);
-      if (!data.playable) _pausePrefetch();
+      // A refusal of this one video is no reason to stop preparing others.
+      if (!data.playable &&
+          !TrackRematchService.shouldRematch(data.lastStatus)) {
+        _pausePrefetch();
+      }
     } catch (_) {
       _pausePrefetch();
     }
@@ -445,9 +470,10 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
 
   /// Try to find and adopt a working replacement for a track YouTube refuses.
   ///
-  /// Only reached when the resolver reported a definitive UNPLAYABLE, which is
-  /// the signature of an import's fuzzy match having landed on a video that
-  /// can't be served — not of a network or rate-limit problem.
+  /// Only reached when the resolver reported a refusal of the video itself
+  /// (see TrackRematchService.shouldRematch): an import's fuzzy match that
+  /// landed on a video that can't be served, or an age-restricted or private
+  /// one. Not for a network or rate-limit problem.
   ///
   /// Returns the replacement item together with its ALREADY-RESOLVED stream,
   /// so the caller plays it without a second round-trip. Null when nothing
@@ -494,6 +520,84 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         : song.copyWith(id: result.videoId, artUri: art, extras: extras);
 
     return (item: item, stream: result.stream);
+  }
+
+  /// Number of the latest request to play something. A song that finishes
+  /// resolving after the user has moved on must not be loaded as well: on a
+  /// slow connection that put two songs in the player.
+  int _request = 0;
+
+  int _newRequest() {
+    _resumeAt = Duration.zero;
+    return ++_request;
+  }
+
+  /// Refused songs skipped since one last played, so a queue full of them
+  /// can't be raced through.
+  int _skippedInARow = 0;
+  static const _maxSkippedInARow = 5;
+
+  /// Where to start when the song could not be loaded and the user presses
+  /// play later.
+  Duration _resumeAt = Duration.zero;
+
+  /// Resolve [song], the current one. When YouTube refuses the video itself
+  /// (an import's wrong guess, age-restricted, private) another version is
+  /// looked for, and adopted in the queue. Never throws.
+  Future<({MediaItem item, HMStreamingData stream})> _resolveOrRepair(
+      MediaItem song, int request,
+      {bool newUrl = false}) async {
+    HMStreamingData stream;
+    try {
+      stream = await checkNGetUrl(song.id, generateNewUrl: newUrl);
+      if (stream.playable ||
+          request != _request ||
+          !TrackRematchService.shouldRematch(stream.lastStatus) ||
+          isPodcastItem(song)) {
+        return (item: song, stream: stream);
+      }
+      final repaired = await _repairUnplayable(song);
+      if (repaired == null || request != _request) {
+        return (item: song, stream: stream);
+      }
+      ActivityLog.add('Replaced an unavailable song');
+      final q = queue.value;
+      if (currentIndex >= 0 && currentIndex < q.length) {
+        q[currentIndex] = repaired.item;
+        queue.add(q);
+      }
+      mediaItem.add(repaired.item);
+      return repaired;
+    } catch (e) {
+      logD('url', 'resolve failed — ${e.runtimeType}: $e');
+      ActivityLog.add('Could not get the song: ${ActivityLog.describe(e)}');
+      return (
+        item: song,
+        stream: HMStreamingData(
+            playable: false,
+            statusMSG: 'Playback source unavailable — try again'),
+      );
+    }
+  }
+
+  /// Show that the current song won't play. The state has to be broadcast too:
+  /// no further playbackEvent fires, so the UI would stay on its spinner.
+  /// [quiet] is for the song restored at launch, which nobody asked for yet.
+  void _failed(HMStreamingData stream,
+      {required String reason, bool quiet = false}) {
+    currentSongUrl = null;
+    _engine.setPhase(PlaybackPhase.error, reason: reason);
+    if (quiet) {
+      ActivityLog.add('Could not load the last song');
+    } else {
+      Get.find<PlayerController>().notifyError(stream.statusMSG,
+          canRetry: !TrackRematchService.shouldRematch(stream.lastStatus));
+    }
+    playbackState.add(playbackState.value.copyWith(
+      processingState: AudioProcessingState.error,
+      playing: false,
+      errorMessage: stream.statusMSG,
+    ));
   }
 
   // ── URL resolution — mirrors HarmonyMusic's checkNGetUrl() ───────────────
@@ -772,7 +876,15 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // auto-advance dead until another queue is started.
         if (songIndex < 0 || songIndex >= queue.value.length) break;
         currentIndex = songIndex;
+        final request = _newRequest();
+        // A retry of a song that stalled partway carries on from there.
+        final startAt = extras['startAt'] as Duration? ??
+            (extras['reset'] == true && currentSongUrl != null
+                ? _engine.player.position
+                : Duration.zero);
         final isNewUrl = extras['newUrl'] ?? false;
+        final autoplay = extras['autoplay'] != false;
+        if (!autoplay) _resumeAt = startAt;
         final song = queue.value[currentIndex];
 
         // A song became current — drop any user-queued items now behind it
@@ -790,7 +902,10 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // Pause + clear BEFORE the async URL fetch. Without this,
         // just_audio keeps playing the old source while we await
         // checkNGetUrl(), causing the old song to bleed briefly.
-        await _engine.player.pause();
+        // A song that hangs needs stop(): clearing its source may never finish.
+        await (extras['reset'] == true
+            ? _engine.player.stop()
+            : _engine.player.pause());
         await _engine.clearForReload();
         currentSongUrl = null;
         playbackState.add(playbackState.value.copyWith(
@@ -800,46 +915,40 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         mediaItem.add(song);
 
         // Fetch URL (cached or fresh) — now happens with player fully stopped
-        var streamInfo =
-            await checkNGetUrl(song.id, generateNewUrl: isNewUrl);
-
+        final found = await _resolveOrRepair(song, request, newUrl: isNewUrl);
         // Guard: user may have skipped again while we were fetching
-        if (songIndex != currentIndex) return;
-
-        // YouTube refused this exact video. If the id came from an import's
-        // fuzzy match it may simply be the wrong one for a song that is
-        // otherwise available, so try to repair it in place before failing.
-        var track = song;
-        if (!streamInfo.playable &&
-            TrackRematchService.shouldRematch(streamInfo.lastStatus)) {
-          final repaired = await _repairUnplayable(song);
-          if (songIndex != currentIndex) return; // user moved on mid-repair
-          if (repaired != null) {
-            track = repaired.item;
-            streamInfo = repaired.stream;
-            final q = queue.value;
-            if (currentIndex >= 0 && currentIndex < q.length) {
-              q[currentIndex] = track;
-              queue.add(q);
-            }
-            mediaItem.add(track);
-          }
-        }
+        if (request != _request) return;
+        final track = found.item;
+        final streamInfo = found.stream;
 
         if (!streamInfo.playable) {
-          currentSongUrl = null;
-          _engine.setPhase(PlaybackPhase.error,
-              reason: 'playByIndex unplayable');
-          Get.find<PlayerController>().notifyError(streamInfo.statusMSG);
-          playbackState.add(playbackState.value.copyWith(
-            processingState: AudioProcessingState.error,
-            errorMessage: streamInfo.statusMSG,
-          ));
+          // Reached by Next or by the previous song ending: keep the music
+          // going instead of stopping on a song that can never play.
+          if (extras['skipRefused'] == true &&
+              _skippedInARow < _maxSkippedInARow &&
+              TrackRematchService.shouldRematch(streamInfo.lastStatus)) {
+            final next = _getNextSongIndex();
+            if (next != currentIndex) {
+              _skippedInARow++;
+              ActivityLog.add('Skipped a song YouTube refuses');
+              Get.find<PlayerController>().notifySkipped(prettyTitle(song.title));
+              await customAction(
+                  'playByIndex', {'index': next, 'skipRefused': true});
+              return;
+            }
+          }
+          _failed(streamInfo,
+              reason: 'playByIndex unplayable', quiet: !autoplay);
           return;
         }
+        _skippedInARow = 0;
 
         currentSongUrl = track.extras!['url'] = streamInfo.audio!.url;
         await _engine.loadCurrent(_engine.createSource(track));
+        if (request != _request) return;
+        if (startAt > Duration.zero) {
+          unawaited(_engine.player.seek(startAt).catchError((_) {}));
+        }
 
         _engine.setPhase(PlaybackPhase.ready,
             reason: 'playByIndex source ready');
@@ -850,54 +959,47 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // is off, so toggling it mid-track applies the right gain at once.
         _engine.applyLoudness(streamInfo.audio!.loudnessDb);
 
+        // Before play(), whose future only completes when the song ends or is
+        // paused: after it, "the next song" was fetched once it was needed.
+        _prefetchNext();
+        if (!autoplay) {
+          playbackState.add(playbackState.value
+              .copyWith(processingState: AudioProcessingState.ready));
+          break;
+        }
         await _engine.player.play();
+        if (request != _request) return;
         _engine.setPhase(PlaybackPhase.playing,
             reason: 'playByIndex playing');
-
-        // Silently prefetch the next song's URL into cache
-        _prefetchNext();
         break;
 
       // ── Load a single song and play immediately ─────────────────────────
       case 'setSourceNPlay':
-        final song = extras!['mediaItem'] as MediaItem;
+        var song = extras!['mediaItem'] as MediaItem;
+        final request = _newRequest();
         _engine.setPhase(PlaybackPhase.loading,
             reason: 'setSourceNPlay start');
         currentIndex = 0;
         await _engine.clearForReload();
+        currentSongUrl = null;
         mediaItem.add(song);
         queue.add([song]);
         _queueMgr.resetUserQueue(); // fresh single-song playback
         _queueMgr.onQueueReplaced([song], 0);
 
-        final streamInfo = await checkNGetUrl(song.id);
+        final found = await _resolveOrRepair(song, request);
+        if (request != _request) return;
+        song = found.item;
+        final streamInfo = found.stream;
 
         if (!streamInfo.playable) {
-          currentSongUrl = null;
-          // Debug aid: log the YouTube URL of the song that failed to play so
-          // unplayable (removed / region-locked / private) videos can be
-          // identified. Compiled out of release builds.
-
-
-          _engine.setPhase(PlaybackPhase.error,
-              reason: 'setSourceNPlay unplayable');
-          Get.find<PlayerController>().notifyError(streamInfo.statusMSG);
-          // Broadcast the error state so the UI leaves the loading spinner.
-          // Without this, isSongLoading keeps the last-pushed processingState
-          // pinned to `loading` (no further playbackEvent fires after this
-          // early return), so a tapped-but-unplayable song spins forever.
-          // The other play paths (playByIndex/playAllFrom/playShuffled) already
-          // do this; setSourceNPlay was the one that didn't.
-          playbackState.add(playbackState.value.copyWith(
-            processingState: AudioProcessingState.error,
-            playing: false,
-            errorMessage: streamInfo.statusMSG,
-          ));
+          _failed(streamInfo, reason: 'setSourceNPlay unplayable');
           return;
         }
 
         currentSongUrl = song.extras!['url'] = streamInfo.audio!.url;
         await _engine.loadCurrent(_engine.createSource(song));
+        if (request != _request) return;
         _engine.setPhase(PlaybackPhase.ready,
             reason: 'setSourceNPlay source ready');
 
@@ -905,7 +1007,9 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // is off, so toggling it mid-track applies the right gain at once.
         _engine.applyLoudness(streamInfo.audio!.loudnessDb);
 
+        _prefetchNext();
         await _engine.player.play();
+        if (request != _request) return;
         _engine.setPhase(PlaybackPhase.playing,
             reason: 'setSourceNPlay playing');
         break;
@@ -974,6 +1078,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       // something new. (PlayerController also clears the saved session so this
       // survives a restart.)
       case 'dismissPlayer':
+        _newRequest(); // a song still loading must not start after this
         // pause() not stop() — see playAllFrom for why stop() bleeds the last
         // position into the next track. clearForReload() empties the source so
         // playback is silenced while the player stays alive (resetting the
@@ -1030,7 +1135,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       case 'reloadCurrentQuality':
         if (currentIndex < 0 || currentIndex >= queue.value.length) break;
         final item = queue.value[currentIndex];
-        final reloadIndex = currentIndex;
+        final request = _newRequest();
         final wasPlaying = _engine.player.playing;
         final pos = _engine.player.position;
 
@@ -1041,7 +1146,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
             await checkNGetUrl(item.id, generateNewUrl: true);
 
         // Guard: user may have skipped while we were fetching.
-        if (reloadIndex != currentIndex) break;
+        if (request != _request) break;
         if (!streamInfo.playable || streamInfo.audio == null) {
           _engine.setPhase(PlaybackPhase.error,
               reason: 'reloadCurrentQuality unplayable');
@@ -1063,6 +1168,8 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         final restoreIndex = extras['index'] as int;
         final posMs = extras['positionMs'] as int? ?? 0;
         if (items.isEmpty) break;
+        final request = _newRequest();
+        _resumeAt = Duration(milliseconds: posMs);
 
         // Rebuild queue without playing yet
         queue.add(items);
@@ -1081,17 +1188,20 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
           processingState: AudioProcessingState.loading,
         ));
 
-        final restoreStream = await checkNGetUrl(items[restoreIndex].id);
+        final restored = await _resolveOrRepair(items[restoreIndex], request);
+        if (request != _request) return; // the user already chose something
+        final restoreStream = restored.stream;
         if (!restoreStream.playable) {
-          _engine.setPhase(PlaybackPhase.error,
-              reason: 'restoreSession unplayable');
+          _failed(restoreStream,
+              reason: 'restoreSession unplayable', quiet: true);
           break;
         }
 
-        currentSongUrl = items[restoreIndex].extras!['url'] =
-            restoreStream.audio!.url;
+        currentSongUrl =
+            restored.item.extras!['url'] = restoreStream.audio!.url;
         await _engine.clearForReload();
-        await _engine.loadCurrent(_engine.createSource(items[restoreIndex]));
+        await _engine.loadCurrent(_engine.createSource(restored.item));
+        if (request != _request) return;
         _engine.setPhase(PlaybackPhase.ready,
             reason: 'restoreSession source ready');
         playbackState.add(playbackState.value.copyWith(
@@ -1108,6 +1218,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         final rawItems = extras!['items'] as List;
         final items = rawItems.cast<MediaItem>();
         if (items.isEmpty) break;
+        final request = _newRequest();
 
         var startIndex = extras['startIndex'] as int? ?? 0;
         if (startIndex < 0 || startIndex >= items.length) {
@@ -1131,6 +1242,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // the same pattern playByIndex/setSourceNPlay use without the bug.
         await _engine.player.pause();
         await _engine.clearForReload();
+        currentSongUrl = null;
 
         queue.add(items);
         currentIndex = startIndex;
@@ -1141,39 +1253,19 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
           playing: false,
         ));
 
-        var streamInfo = await checkNGetUrl(currentItem.id);
-
-        // Same in-place repair as playByIndex: starting a playlist ON the dead
-        // track must not be a dead end either.
-        if (!streamInfo.playable &&
-            TrackRematchService.shouldRematch(streamInfo.lastStatus)) {
-          final repaired = await _repairUnplayable(currentItem);
-          if (repaired != null) {
-            currentItem = repaired.item;
-            streamInfo = repaired.stream;
-            final q = queue.value;
-            if (currentIndex >= 0 && currentIndex < q.length) {
-              q[currentIndex] = currentItem;
-              queue.add(q);
-            }
-            mediaItem.add(currentItem);
-          }
-        }
+        final found = await _resolveOrRepair(currentItem, request);
+        if (request != _request) return;
+        currentItem = found.item;
+        final streamInfo = found.stream;
 
         if (!streamInfo.playable) {
-          currentSongUrl = null;
-          _engine.setPhase(PlaybackPhase.error,
-              reason: 'playAllFrom unplayable');
-          Get.find<PlayerController>().notifyError(streamInfo.statusMSG);
-          playbackState.add(playbackState.value.copyWith(
-            processingState: AudioProcessingState.error,
-            errorMessage: streamInfo.statusMSG,
-          ));
+          _failed(streamInfo, reason: 'playAllFrom unplayable');
           break;
         }
 
         currentSongUrl = currentItem.extras!['url'] = streamInfo.audio!.url;
         await _engine.loadCurrent(_engine.createSource(currentItem));
+        if (request != _request) return;
 
         _engine.setPhase(PlaybackPhase.ready,
             reason: 'playAllFrom source ready');
@@ -1186,10 +1278,11 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // is off, so toggling it mid-track applies the right gain at once.
         _engine.applyLoudness(streamInfo.audio!.loudnessDb);
 
+        _prefetchNext();
         await _engine.player.play();
+        if (request != _request) return;
         _engine.setPhase(PlaybackPhase.playing,
             reason: 'playAllFrom playing');
-        _prefetchNext();
         break;
 
       // ── Replace queue with shuffled items and play ─────────────────────
@@ -1197,6 +1290,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         final rawShuffleItems = extras!['items'] as List;
         final shuffleItems = rawShuffleItems.cast<MediaItem>();
         if (shuffleItems.isEmpty) break;
+        final request = _newRequest();
 
         // Set phase BEFORE teardown awaits (see playByIndex for rationale).
         _engine.setPhase(PlaybackPhase.loading,
@@ -1211,6 +1305,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // previous track's seek position into the new one.
         await _engine.player.pause();
         await _engine.clearForReload();
+        currentSongUrl = null;
 
         queue.add(shuffleItems);
         currentIndex = 0;
@@ -1221,38 +1316,19 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
           playing: false,
         ));
 
-        var shuffleStream = await checkNGetUrl(firstItem.id);
-
-        // Same in-place repair as playByIndex / playAllFrom.
-        if (!shuffleStream.playable &&
-            TrackRematchService.shouldRematch(shuffleStream.lastStatus)) {
-          final repaired = await _repairUnplayable(firstItem);
-          if (repaired != null) {
-            firstItem = repaired.item;
-            shuffleStream = repaired.stream;
-            final q = queue.value;
-            if (q.isNotEmpty) {
-              q[0] = firstItem;
-              queue.add(q);
-            }
-            mediaItem.add(firstItem);
-          }
-        }
+        final found = await _resolveOrRepair(firstItem, request);
+        if (request != _request) return;
+        firstItem = found.item;
+        final shuffleStream = found.stream;
 
         if (!shuffleStream.playable) {
-          currentSongUrl = null;
-          _engine.setPhase(PlaybackPhase.error,
-              reason: 'playShuffled unplayable');
-          Get.find<PlayerController>().notifyError(shuffleStream.statusMSG);
-          playbackState.add(playbackState.value.copyWith(
-            processingState: AudioProcessingState.error,
-            errorMessage: shuffleStream.statusMSG,
-          ));
+          _failed(shuffleStream, reason: 'playShuffled unplayable');
           break;
         }
 
         currentSongUrl = firstItem.extras!['url'] = shuffleStream.audio!.url;
         await _engine.loadCurrent(_engine.createSource(firstItem));
+        if (request != _request) return;
 
         _engine.setPhase(PlaybackPhase.ready,
             reason: 'playShuffled source ready');
@@ -1265,10 +1341,11 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
         // is off, so toggling it mid-track applies the right gain at once.
         _engine.applyLoudness(shuffleStream.audio!.loudnessDb);
 
+        _prefetchNext();
         await _engine.player.play();
+        if (request != _request) return;
         _engine.setPhase(PlaybackPhase.playing,
             reason: 'playShuffled playing');
-        _prefetchNext();
         break;
 
       // ── Dispose ─────────────────────────────────────────────────────────

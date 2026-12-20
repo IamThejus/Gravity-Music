@@ -173,6 +173,22 @@ void main() {
     expect(r.audioFormats!.single.itag, 18);
   });
 
+  // Reported: "asking this device to sign in, try again shortly", forever.
+  test('an age-restricted video is reported as such, not as a session problem',
+      () async {
+    final yt = _FakeYouTube(
+        visionStatus: 'LOGIN_REQUIRED',
+        visionReason: 'Sign in to confirm your age',
+        producerWorks: false);
+    final r = await StreamProvider.fetch('v',
+        visitorData: 'cached', client: yt.client);
+    expect(r.playable, isFalse);
+    expect(r.lastStatus, StreamProvider.ageRestricted);
+    expect(r.statusMSG, contains('needs a YouTube sign-in'));
+    expect(yt.sessions, 0);
+    expect(r.trace, contains('Main source: AGE_RESTRICTED'));
+  });
+
   test('UNPLAYABLE is reported so the track can be repaired', () async {
     final yt = _FakeYouTube(visionStatus: 'UNPLAYABLE', producerWorks: false);
     final r = await StreamProvider.fetch('v',

@@ -12,6 +12,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' show ClientException;
 
@@ -20,7 +21,8 @@ import '../services/library_service.dart';
 import '../services/playlist_download_service.dart';
 import '../ui/app_theme.dart';
 
-class PlaylistDownloadController extends GetxController {
+class PlaylistDownloadController extends GetxController
+    with WidgetsBindingObserver {
   /// [fetch] and [isReady] are replaced in tests only.
   PlaylistDownloadController({
     Future<String> Function(LibraryTrack track)? fetch,
@@ -43,8 +45,32 @@ class PlaylistDownloadController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     _refreshDownloadedSet();
   }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
+  }
+
+  /// Android cuts an app's internet seconds after it leaves the screen, so a
+  /// download usually stops there. Carry on as soon as the app is back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _inBackground = state == AppLifecycleState.paused;
+    if (state != AppLifecycleState.resumed) return;
+    _returns++;
+    // Give the connection a moment to come back.
+    Timer(const Duration(seconds: 2), resumeUnfinished);
+  }
+
+  bool _inBackground = false;
+
+  /// Times the app came back to the screen. See [_run].
+  int _returns = 0;
+  bool _resuming = false;
 
   void _refreshDownloadedSet() {
     downloadedIds.assignAll(
@@ -59,28 +85,37 @@ class PlaylistDownloadController extends GetxController {
 
   /// Start (or resume) a background download of [pl]. Returns immediately if a
   /// download for this playlist is already running.
-  Future<void> download(LocalPlaylist pl) async {
+  Future<void> download(LocalPlaylist pl) => _download(pl, resumed: false);
+
+  Future<void> _download(LocalPlaylist pl, {required bool resumed}) async {
     if (isDownloading(pl.id) || pl.tracks.isEmpty) return;
     PlaylistDownloadService.registerPlaylist(
         pl.id, pl.name, pl.tracks.map((t) => t.videoId).toList());
-    await _run(pl.id, pl.name, pl.tracks);
+    await _run(pl.id, pl.name, pl.tracks, resumed: resumed);
   }
 
-  /// Carry on with downloads the app was closed in the middle of. Android ends
-  /// the app, and the download with it, when it's swiped away.
+  /// Carry on with downloads that were cut short: the app was closed (swiping
+  /// it away ends the download too) or lost its connection in the background.
   Future<void> resumeUnfinished() async {
-    for (final id in PlaylistDownloadService.unfinished()) {
-      final pl =
-          LibraryService.getPlaylists().firstWhereOrNull((p) => p.id == id);
-      if (pl == null || pl.tracks.isEmpty) {
-        PlaylistDownloadService.markFinished(id); // deleted or emptied since
-      } else {
-        await download(pl);
+    if (_resuming) return;
+    _resuming = true;
+    try {
+      for (final id in PlaylistDownloadService.unfinished()) {
+        final pl =
+            LibraryService.getPlaylists().firstWhereOrNull((p) => p.id == id);
+        if (pl == null || pl.tracks.isEmpty) {
+          PlaylistDownloadService.markFinished(id); // deleted or emptied since
+        } else {
+          await _download(pl, resumed: true);
+        }
       }
+    } finally {
+      _resuming = false;
     }
   }
 
-  Future<void> _run(String id, String name, List<LibraryTrack> tracks) async {
+  Future<void> _run(String id, String name, List<LibraryTrack> tracks,
+      {required bool resumed}) async {
     downloadedIds.remove(id);
     ActivityLog.add('Playlist download started');
 
@@ -90,6 +125,8 @@ class PlaylistDownloadController extends GetxController {
     void report() => progress[id] = ready() / total;
 
     report();
+    final before = ready();
+    var returns = _returns;
     var offline = false;
     try {
       // Twice: a song can fail on a momentary hiccup, or because Android
@@ -106,7 +143,12 @@ class PlaylistDownloadController extends GetxController {
                 'Playlist song failed: ${ActivityLog.describe(e)}');
             // No connection: stop, and stay unfinished so it carries on next
             // time. Songs that are merely unavailable don't count, or a run
-            // of them would block everything after it.
+            // of them would block everything after it. Nor do failures from
+            // before the app came back to the screen.
+            if (returns != _returns) {
+              returns = _returns;
+              failedInARow = 0;
+            }
             failedInARow = _isConnectionError(e) ? failedInARow + 1 : 0;
             if (failedInARow >= _giveUpAfter) {
               offline = true;
@@ -125,16 +167,22 @@ class PlaylistDownloadController extends GetxController {
       ActivityLog.add(complete
           ? 'Playlist download finished'
           : 'Playlist download incomplete: $saved of $total');
-      _notify(
-        complete ? 'Playlist downloaded' : 'Download incomplete',
-        complete
-            ? '“$name” is available offline'
-            : offline
-                ? '$saved of $total songs saved. Check your connection, then '
-                    'tap download to continue'
-                : '$saved of $total songs saved. The rest couldn’t be '
-                    'downloaded right now',
-      );
+      // Nothing to say when it will carry on by itself (stopped because the
+      // app is off the screen), or when resuming got nowhere: without a
+      // connection that would pop up every time the app is opened.
+      final silent = offline && (_inBackground || (resumed && saved == before));
+      if (!silent) {
+        _notify(
+          complete ? 'Playlist downloaded' : 'Download incomplete',
+          complete
+              ? '“$name” is available offline'
+              : offline
+                  ? '$saved of $total songs saved. Check your connection, then '
+                      'tap download to continue'
+                  : '$saved of $total songs saved. The rest couldn’t be '
+                      'downloaded right now',
+        );
+      }
     }
   }
 

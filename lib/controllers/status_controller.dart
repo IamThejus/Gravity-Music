@@ -50,6 +50,7 @@ class StatusController extends GetxController with WidgetsBindingObserver {
       _askOnReturn();
     } else if (state == AppLifecycleState.paused) {
       ActivityLog.add('Left the app');
+      ActivityLog.save();
     }
   }
 

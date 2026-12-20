@@ -1,6 +1,6 @@
 // services/activity_log.dart
 //
-// A short in-memory record of what the app did recently, attached to feedback
+// A short record of what the app did recently, attached to feedback
 // when the user agrees (see feedback_dialog.dart, which also shows it to them
 // in full before sending).
 //
@@ -11,7 +11,14 @@
 // status codes; [_clean] is a safety net for exception text, not a licence to
 // log content.
 //
-// Memory only: nothing is written to disk, and it is gone when the app closes.
+// The last hour is also kept in a small file in the app's private storage,
+// because people close an app that is stuck and report it after reopening. It
+// never leaves the phone except in a report. Described in the README; keep
+// that accurate.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart' show PlatformException;
 
@@ -57,6 +64,47 @@ class ActivityLog {
             now.difference(_entries.first.at) > recent)) {
       _entries.removeAt(0);
     }
+    if (_file != null) _saveTimer ??= Timer(_saveDelay, save);
+  }
+
+  // ── Across restarts ────────────────────────────────────────────────────────
+
+  /// How old a step may be and still be carried over to the next start.
+  static const Duration keepFor = Duration(hours: 1);
+  static const Duration _saveDelay = Duration(seconds: 2);
+
+  static File? _file;
+  static Timer? _saveTimer;
+
+  /// Load the steps from before the app was closed and keep [file] up to date
+  /// from here on. Best effort: a missing or damaged file is an empty log.
+  static void persistTo(File file, {DateTime? now}) {
+    final at = now ?? DateTime.now();
+    try {
+      if (file.existsSync()) {
+        final earlier = [
+          for (final e in jsonDecode(file.readAsStringSync()) as List)
+            ActivityEntry(
+                DateTime.fromMillisecondsSinceEpoch(e[0] as int), '${e[1]}'),
+        ].where((e) => at.difference(e.at) <= keepFor).toList();
+        if (earlier.isNotEmpty) {
+          _entries.insertAll(0, [...earlier, ActivityEntry(at, 'App started')]);
+        }
+      }
+    } catch (_) {}
+    _file = file;
+  }
+
+  /// Write the file now. Called when leaving the app, which may be the last
+  /// chance before Android ends it.
+  static void save() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    try {
+      _file?.writeAsStringSync(jsonEncode([
+        for (final e in _entries) [e.at.millisecondsSinceEpoch, e.text]
+      ]));
+    } catch (_) {}
   }
 
   /// The entries as text, newest kept when it has to be shortened.
@@ -90,7 +138,13 @@ class ActivityLog {
     return safe ? text : '${e.runtimeType}';
   }
 
-  static void clear() => _entries.clear();
+  /// Tests only.
+  static void clear() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    _file = null;
+    _entries.clear();
+  }
 
   static String _clean(String s) {
     var out = s

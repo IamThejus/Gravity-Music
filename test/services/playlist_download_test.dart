@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:saragama/controllers/playlist_download_controller.dart';
@@ -112,6 +113,36 @@ void main() {
 
     await controller((_) => true).resumeUnfinished();
     expect(saved, hasLength(50));
+  });
+
+  // Reported: stopped at 63 of 107 after leaving the app, and stayed there.
+  test('a download cut off in the background carries on when the app returns',
+      () async {
+    saveToLibrary(playlist(20));
+    var online = false;
+    final c = controller((id) => online || id == 's0');
+    c.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await c.download(playlist(20));
+    expect(saved, {'s0'});
+
+    online = true;
+    c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await Future.delayed(const Duration(milliseconds: 2300));
+    expect(saved, hasLength(20));
+    expect(c.isDownloaded('p'), isTrue);
+  });
+
+  test('coming back during a download forgives the earlier failures',
+      () async {
+    late PlaylistDownloadController c;
+    c = controller((id) {
+      if (id == 's3') {
+        c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      }
+      return tried.length > 7; // seven failures, three before the return
+    });
+    await c.download(playlist(12));
+    expect(saved, hasLength(12));
   });
 
   group('songs YouTube no longer serves', () {
